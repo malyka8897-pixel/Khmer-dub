@@ -91,7 +91,7 @@ input[type=range]{padding:0;accent-color:var(--cy);flex:1}
       <label style="min-width:auto">ភាសាដើម</label>
       <select id="src" style="max-width:170px"><option value="auto-detect">ស្វែងរកស្វ័យប្រវត្តិ</option><option>Chinese</option><option>English</option><option>Thai</option><option>Korean</option><option>Japanese</option><option>Vietnamese</option></select>
       <label style="min-width:auto">ម៉ូដែល</label>
-      <input id="model" list="ml" value="gemini-3.8-flash" style="max-width:220px"><datalist id="ml"><option value="gemini-3.8-flash"><option value="gemini-flash-latest"><option value="gemini-pro-latest"></datalist>
+      <input id="model" list="ml" value="gemini-3.8-flash" style="max-width:220px"><datalist id="ml"><option value="gemini-3.8-flash"><option value="gemini-flash-latest"><option value="gemini-flash-lite-latest"></datalist>
     </div>
     <div class="row">
       <input type="file" id="file" class="filebtn" multiple accept="video/*,audio/*,.mp4,.mov,.mkv,.m4a,.mp3" onchange="addFiles(this.files);this.value=''">
@@ -137,8 +137,8 @@ async function gemini(parts,json){
   const key=$('#apikey').value.trim();
   if(!key)throw new Error('សូមបញ្ចូល API Key ជាមុន');
   const first=$('#model').value.trim();
-  const models=[first,...['gemini-flash-latest','gemini-3.8-flash','gemini-pro-latest'].filter(m=>m!==first)];
-  let lastErr;
+  const models=[first,...['gemini-3.8-flash','gemini-flash-latest','gemini-flash-lite-latest'].filter(m=>m!==first)];
+  let lastErr,firstErr;
   for(const m of models){
     try{
       const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`,{
@@ -147,12 +147,12 @@ async function gemini(parts,json){
       });
       const d=await r.json();
       if(!r.ok){const msg=d.error?.message||String(r.status);
-        if(r.status===503||r.status===429||r.status===404||/high demand|overloaded|no longer available|not found/i.test(msg)){lastErr=new Error(msg);continue}
+        if(r.status===503||r.status===429||r.status===404||/high demand|overloaded|no longer available|not found/i.test(msg)){lastErr=new Error(msg);firstErr=firstErr||new Error(`[${m}] ${msg.split('\n')[0].slice(0,160)}`);continue}
         throw new Error(msg)}
       return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
     }catch(e){if(e instanceof TypeError){lastErr=e;continue}throw e}
   }
-  throw lastErr||new Error('ភ្ជាប់មិនបាន');
+  throw firstErr||lastErr||new Error('ភ្ជាប់មិនបាន');
 }
 const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
 
