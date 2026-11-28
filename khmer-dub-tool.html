@@ -74,9 +74,13 @@ input[type=range]{padding:0;accent-color:var(--cy);flex:1}
 <div class="grid">
   <div class="box">
     <div class="player"><video id="vid" controls playsinline></video><div id="blurbar"></div><div id="sub"></div></div>
-    <div class="row"><label>សំឡេងដើម <span id="v1">25</span>%</label><input type="range" id="ov" min="0" max="100" value="25"></div>
+    <div class="row"><label>សំឡេងដើម <span id="v1">10</span>%</label><input type="range" id="ov" min="0" max="100" value="10"></div>
     <div class="row"><label>សំឡេងបកប្រែ</label><input type="range" id="dv" min="0" max="100" value="100"></div>
     <div class="row"><label>ល្បឿនអាន</label><input type="range" id="rate" min="7" max="15" value="10"></div>
+    <div class="row"><label>ម៉ូដែលសំឡេង</label><input id="tm" value="gemini-3.1-flash-tts-preview"></div>
+    <div class="row"><label>សំឡេងប្រុស AI</label><select id="gm"><option>Puck</option><option>Charon</option><option>Fenrir</option><option>Orus</option></select></div>
+    <div class="row"><label>សំឡេងស្រី AI</label><select id="gf"><option>Kore</option><option>Aoede</option><option>Leda</option><option>Zephyr</option></select></div>
+    <div class="row"><button class="gr" id="mk">🔊 បង្កើតសំឡេងខ្មែរ (Gemini)</button></div>
     <div class="row"><label>Blur subtitle ចាស់</label><input type="checkbox" id="bl"></div>
     <div class="row"><label>ទីតាំង Blur</label><input type="range" id="bpos" min="0" max="60" value="12"></div>
     <div class="row"><label>កម្ពស់ Blur</label><input type="range" id="bh" min="5" max="40" value="14"></div>
@@ -233,7 +237,7 @@ function renderSegs(){
   const segs=cur>=0?eps[cur].segs:[];
   $('#segs').innerHTML=segs.map((s,i)=>`<div class="seg" id="sg${i}"><div><small>${fmt(s.start)}</small><br><b class="${s.gender==='female'?'g-f':'g-m'}">${s.gender==='female'?'ស្រី':'ប្រុស'}</b></div>
   <div><small>${s.original||''}</small><textarea data-e="${i}">${s.khmer||''}</textarea></div></div>`).join('')||'<p class="hint">មិនទាន់មានទិន្នន័យ</p>';
-  document.querySelectorAll('[data-e]').forEach(t=>t.oninput=()=>eps[cur].segs[+t.dataset.e].khmer=t.value);
+  document.querySelectorAll('[data-e]').forEach(t=>t.oninput=()=>{const g=eps[cur].segs[+t.dataset.e];g.khmer=t.value;g.pcm=null});
 }
 
 /* ---------- dubbing playback ---------- */
@@ -245,7 +249,7 @@ function loadVoices(){
 }
 speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
 const vid=$('#vid');
-$('#ov').oninput=e=>{vid.volume=e.target.value/100;$('#v1').textContent=e.target.value};vid.volume=.25;
+$('#ov').oninput=e=>{vid.volume=e.target.value/100;$('#v1').textContent=e.target.value};vid.volume=.1;
 function speak(s){
   const u=new SpeechSynthesisUtterance(s.khmer);
   const f=s.gender==='female';
@@ -258,15 +262,55 @@ vid.ontimeupdate=()=>{
   if(cur<0)return;const t=vid.currentTime,segs=eps[cur].segs;let act=-1;
   segs.forEach((s,i)=>{
     if(t>=s.start&&t<s.end){act=i;
-      if(!spoken.has(i)&&!vid.paused){spoken.add(i);speechSynthesis.cancel();speak(s)}}
+      if(!spoken.has(i)&&!vid.paused){spoken.add(i);stopAll();s.pcm?playPcm(s):speak(s)}}
   });
   $('#sub').textContent=act>=0?segs[act].khmer:'';
   document.querySelectorAll('.seg').forEach((e,i)=>e.classList.toggle('act',i===act));
 };
-vid.onseeked=()=>{spoken.clear();speechSynthesis.cancel()};
-vid.onpause=()=>speechSynthesis.cancel();
-vid.onplay=()=>{if(vid.currentTime<.3)spoken.clear()};
+vid.onseeked=()=>{spoken.clear();stopAll()};
+vid.onpause=()=>stopAll();
+vid.onplay=()=>{ctx();if(vid.currentTime<.3)spoken.clear()};
 
+
+/* ---------- Gemini TTS (សំឡេងខ្មែរ) ---------- */
+let actx=null,active=[];
+const ctx=()=>{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx};
+function stopAll(){speechSynthesis.cancel();active.forEach(x=>{try{x.stop()}catch(e){}});active=[]}
+function playPcm(s){
+  const c=ctx(),b=c.createBuffer(1,s.pcm.length,24000);b.copyToChannel(s.pcm,0);
+  const src=c.createBufferSource(),g=c.createGain();src.buffer=b;g.gain.value=$('#dv').value/100;
+  const need=b.duration/Math.max(.6,s.end-s.start);
+  src.playbackRate.value=Math.min(1.6,Math.max(1,need))*(+$('#rate').value/10);
+  src.connect(g);g.connect(c.destination);src.start();active.push(src);
+}
+async function tts(text,voice){
+  const key=$('#apikey').value.trim();if(!key)throw new Error('សូមបញ្ចូល API Key');
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${$('#tm').value.trim()}:generateContent?key=${key}`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
+  const part=(d.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData);
+  if(!part)throw new Error('Google មិនផ្ញើសំឡេងមកវិញ');
+  const bin=atob(part.inlineData.data),n=bin.length>>1,out=new Float32Array(n);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;out[i]=v/32768}
+  return out;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+$('#mk').onclick=async()=>{
+  const x=eps[cur];if(!x||!x.segs.length){log('សូមបកប្រែវីដេអូជាមុន');return}
+  ctx();cancelled=false;
+  const todo=x.segs.filter(s=>s.khmer&&!s.pcm);let done=0,next=0,err=null;
+  if(!todo.length){log('សំឡេងរួចរាល់អស់ហើយ');return}
+  prog(1,'កំពុងបង្កើតសំឡេងខ្មែរ...');
+  const w=async()=>{while(next<todo.length&&!cancelled&&!err){const s=todo[next++];
+    const v=s.gender==='female'?$('#gf').value:$('#gm').value;
+    for(let t=0;t<3;t++){try{s.pcm=await tts(s.khmer,v);break}catch(e){if(t===2){err=e;return}await sleep(2500*(t+1))}}
+    done++;prog(done/todo.length*100,`បង្កើតសំឡេង ${done}/${todo.length}`)}};
+  await Promise.all(Array.from({length:2},w));
+  $('#ov2').classList.remove('on');
+  if(err)log('កំហុសសំឡេង: '+err.message+(done?` (បានរួច ${done} ឃ្លា ចុចម្តងទៀតដើម្បីបន្ត)`:''));
+  else{$('#ov').value=8;vid.volume=.08;$('#v1').textContent=8;log(`បង្កើតសំឡេងខ្មែររួចរាល់ ${done} ឃ្លា។ ចុច Play ដើម្បីស្តាប់`)}
+};
 const bb=$('#blurbar');
 const ub=()=>{bb.style.display=$('#bl').checked?'block':'none';bb.style.bottom=$('#bpos').value+'%';bb.style.height=$('#bh').value+'%'};
 ['bl','bpos','bh'].forEach(id=>$('#'+id).oninput=ub);
