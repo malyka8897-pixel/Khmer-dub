@@ -21,6 +21,12 @@ button.s{background:#2a1f52}button.or{background:var(--or);color:#1b1000}button.
 :focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 .btn{display:inline-block;border-radius:10px;padding:9px 14px;color:#fff;background:var(--pri);cursor:pointer;font-weight:600}
 #drop.over{outline:2px dashed var(--cy)}
+#ov2{position:fixed;inset:0;background:#000b;backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:9}
+#ov2.on{display:flex}
+#ov2 .card{background:#150d2c;border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center;min-width:240px}
+.ring{width:96px;height:96px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-weight:800;font-size:20px;background:conic-gradient(var(--cy) calc(var(--p,0)*1%),#2a1f52 0)}
+.ring span{background:#150d2c;width:76px;height:76px;border-radius:50%;display:grid;place-items:center}
+#blurbar{position:absolute;left:0;right:0;bottom:12%;height:14%;backdrop-filter:blur(14px);background:#0003;pointer-events:none;display:none}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .tabs button{background:#2a1f52}.tabs button.on{background:var(--pri)}
 .grid{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:16px}
@@ -65,10 +71,13 @@ input[type=range]{padding:0;accent-color:var(--cy);flex:1}
 <section id="t-video">
 <div class="grid">
   <div class="box">
-    <div class="player"><video id="vid" controls playsinline></video><div id="sub"></div></div>
+    <div class="player"><video id="vid" controls playsinline></video><div id="blurbar"></div><div id="sub"></div></div>
     <div class="row"><label>សំឡេងដើម <span id="v1">25</span>%</label><input type="range" id="ov" min="0" max="100" value="25"></div>
     <div class="row"><label>សំឡេងបកប្រែ</label><input type="range" id="dv" min="0" max="100" value="100"></div>
     <div class="row"><label>ល្បឿនអាន</label><input type="range" id="rate" min="7" max="15" value="10"></div>
+    <div class="row"><label>Blur subtitle ចាស់</label><input type="checkbox" id="bl"></div>
+    <div class="row"><label>ទីតាំង Blur</label><input type="range" id="bpos" min="0" max="60" value="12"></div>
+    <div class="row"><label>កម្ពស់ Blur</label><input type="range" id="bh" min="5" max="40" value="14"></div>
     <div class="row"><label>សំឡេងប្រុស</label><select id="vm"></select></div>
     <div class="row"><label>សំឡេងស្រី</label><select id="vf"></select></div>
     <div class="row"><button class="s" id="srt">ទាញយក SRT</button><button class="s" id="jsn">ទាញយក JSON</button></div>
@@ -87,7 +96,7 @@ input[type=range]{padding:0;accent-color:var(--cy);flex:1}
       <button class="or" id="all">បកប្រែទាំងអស់</button>
       <input type="file" id="file" multiple style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden">
     </div>
-    <p class="hint">អាចអូសវីដេអូមកដាក់ក្នុងទំព័រនេះដោយផ្ទាល់ក៏បាន។ ទំហំឯកសារ ≤ 18MB ក្នុងមួយភាគ (កាត់/បង្ហាប់មុនបើធំជាងនេះ)។</p>
+    <p class="hint">អាចអូសវីដេអូមកដាក់ក្នុងទំព័រនេះដោយផ្ទាល់ក៏បាន។ ទំហំឯកសារ ≤ 18MB ក្នុងមួយភាគ (tool ទាញតែសំឡេង ដូច្នេះវីដេអូវែងក៏បាន)។</p>
     <div id="eps"></div>
     <div id="log"></div>
     <h3 style="margin-bottom:0">ឃ្លាបកប្រែ (កែបាន)</h3>
@@ -110,6 +119,7 @@ input[type=range]{padding:0;accent-color:var(--cy);flex:1}
 </section>
 </div>
 
+<div id="ov2"><div class="card"><div class="ring" id="ring"><span id="pc">0%</span></div><div id="ptxt">កំពុងដំណើរការ...</div><button class="s" id="cancel" style="margin-top:12px">បោះបង់</button></div></div>
 <script>
 const $=s=>document.querySelector(s);
 let eps=[],cur=-1,spoken=new Set(),voices=[];
@@ -123,13 +133,23 @@ const log=m=>$('#log').textContent=m;
 async function gemini(parts,json){
   const key=$('#apikey').value.trim();
   if(!key)throw new Error('សូមបញ្ចូល API Key ជាមុន');
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${$('#model').value.trim()}:generateContent?key=${key}`,{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({contents:[{parts}],generationConfig:json?{responseMimeType:'application/json',temperature:.3}:{temperature:.5}})
-  });
-  const d=await r.json();
-  if(!r.ok)throw new Error(d.error?.message||r.status);
-  return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+  const first=$('#model').value.trim();
+  const models=[first,...['gemini-flash-latest','gemini-3.8-flash','gemini-pro-latest'].filter(m=>m!==first)];
+  let lastErr;
+  for(const m of models){
+    try{
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({contents:[{parts}],generationConfig:json?{responseMimeType:'application/json',temperature:.3}:{temperature:.5}})
+      });
+      const d=await r.json();
+      if(!r.ok){const msg=d.error?.message||String(r.status);
+        if(r.status===503||r.status===429||r.status===404||/high demand|overloaded|no longer available|not found/i.test(msg)){lastErr=new Error(msg);continue}
+        throw new Error(msg)}
+      return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+    }catch(e){if(e instanceof TypeError){lastErr=e;continue}throw e}
+  }
+  throw lastErr||new Error('ភ្ជាប់មិនបាន');
 }
 const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
 
@@ -161,19 +181,49 @@ function render(){
 }
 function select(i){cur=i;speechSynthesis.cancel();spoken.clear();$('#vid').src=eps[i].url;render();renderSegs()}
 
+let cancelled=false;
+const prog=(p,t)=>{$('#ov2').classList.add('on');$('#ring').style.setProperty('--p',p);$('#pc').textContent=Math.round(p)+'%';$('#ptxt').textContent=t};
+$('#cancel').onclick=()=>{cancelled=true;$('#ov2').classList.remove('on')};
+function wav(ch,sr){const n=ch.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,ch[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
+  return new Blob([b],{type:'audio/wav'})}
+async function audioChunks(file,len){
+  const SR=16000,buf=await file.arrayBuffer();
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  const dec=await ac.decodeAudioData(buf);ac.close();
+  const off=new OfflineAudioContext(1,Math.ceil(dec.duration*SR),SR);
+  const src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start();
+  const pcm=(await off.startRendering()).getChannelData(0),out=[];
+  for(let t=0;t<dec.duration;t+=len){out.push({t0:t,blob:wav(pcm.subarray(Math.floor(t*SR),Math.floor(Math.min(t+len,dec.duration)*SR)),SR)})}
+  return out}
 async function translate(i){
-  const x=eps[i];
-  if(x.file.size>18*1024*1024){x.st='err';render();log('ឯកសារធំពេក (>18MB)');return}
-  x.st='run';render();log(`ភាគ ${i+1}: កំពុងស្តាប់ និងបកប្រែ...`);
+  const x=eps[i];cancelled=false;x.st='run';render();
   try{
-    const prompt=`Listen to this media. Source language: ${$('#src').value}.
-Transcribe all spoken dialogue/narration, detect each speaker's gender, and translate into natural, emotional spoken Khmer suitable for dubbing (short, easy to read aloud).
-Return ONLY a JSON array: [{"start":seconds,"end":seconds,"gender":"male"|"female","original":"...","khmer":"..."}]`;
-    const t=await gemini([{inline_data:{mime_type:x.file.type||'video/mp4',data:await b64(x.file)}},{text:prompt}],true);
-    x.segs=JSON.parse(t.replace(/```json|```/g,'').trim());
+    prog(2,'កំពុងទាញយកសំឡេងពីវីដេអូ...');
+    let chunks;
+    try{chunks=await audioChunks(x.file,45)}
+    catch(e){if(x.file.size>18*1024*1024)throw new Error('ឯកសារធំពេក ហើយអាន audio មិនបាន');chunks=[{t0:0,blob:x.file}]}
+    const total=chunks.length;let done=0,res=new Array(total);
+    const prompt=`Listen to this audio clip. Source language: ${$('#src').value}.
+Transcribe the spoken dialogue/narration, detect each speaker's gender, and translate into natural spoken Khmer for dubbing (short, easy to read aloud). Times are in seconds from the start of THIS clip.
+Return ONLY a JSON array: [{"start":0.0,"end":0.0,"gender":"male"|"female","original":"...","khmer":"..."}]. Return [] if no speech.`;
+    let next=0;
+    const worker=async()=>{while(next<total&&!cancelled){const k=next++;
+      for(let tr=0;tr<4;tr++){
+        try{
+          const t=await gemini([{inline_data:{mime_type:chunks[k].blob.type||'audio/wav',data:await b64(chunks[k].blob)}},{text:prompt}],true);
+          res[k]=JSON.parse(t.replace(/```json|```/g,'').trim()).map(s=>({...s,start:s.start+chunks[k].t0,end:s.end+chunks[k].t0}));break;
+        }catch(e){if(tr===3)throw e;await new Promise(r=>setTimeout(r,2500*(tr+1)))}}
+      done++;prog(5+done/total*95,`កំពុងបកប្រែ ${done}/${total} ផ្នែក`)}};
+    await Promise.all(Array.from({length:Math.min(4,total)},worker));
+    if(cancelled){x.st='idle';render();return}
+    x.segs=res.flat().filter(Boolean).sort((a,b)=>a.start-b.start);
     x.st='ok';log(`ភាគ ${i+1}: រួចរាល់ (${x.segs.length} ឃ្លា)`);
   }catch(e){x.st='err';log('កំហុស: '+e.message)}
-  render();if(i===cur)renderSegs();
+  $('#ov2').classList.remove('on');render();if(i===cur)renderSegs();
 }
 $('#all').onclick=async()=>{for(let i=0;i<eps.length;i++)if(eps[i].st!=='ok')await translate(i)};
 
@@ -217,6 +267,9 @@ vid.onseeked=()=>{spoken.clear();speechSynthesis.cancel()};
 vid.onpause=()=>speechSynthesis.cancel();
 vid.onplay=()=>{if(vid.currentTime<.3)spoken.clear()};
 
+const bb=$('#blurbar');
+const ub=()=>{bb.style.display=$('#bl').checked?'block':'none';bb.style.bottom=$('#bpos').value+'%';bb.style.height=$('#bh').value+'%'};
+['bl','bpos','bh'].forEach(id=>$('#'+id).oninput=ub);
 /* ---------- export ---------- */
 const ts=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=Math.floor(s%60),ms=Math.round((s%1)*1000);return [h,m,sec].map(n=>String(n).padStart(2,'0')).join(':')+','+String(ms).padStart(3,'0')};
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
