@@ -195,21 +195,27 @@ function wav(ch,sr){const n=ch.length,b=new ArrayBuffer(44+n*2),v=new DataView(b
   for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,ch[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
   return new Blob([b],{type:'audio/wav'})}
 async function audioChunks(file,len){
-  const SR=16000,buf=await file.arrayBuffer();
-  const ac=new (window.AudioContext||window.webkitAudioContext)();
-  const dec=await ac.decodeAudioData(buf);ac.close();
-  const off=new OfflineAudioContext(1,Math.ceil(dec.duration*SR),SR);
-  const src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start();
-  const pcm=(await off.startRendering()).getChannelData(0),out=[];
-  for(let t=0;t<dec.duration;t+=len){out.push({t0:t,blob:wav(pcm.subarray(Math.floor(t*SR),Math.floor(Math.min(t+len,dec.duration)*SR)),SR)})}
+  const buf=await file.arrayBuffer();
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const oc=new OAC(1,16000,16000);               // decode directly at 16 kHz (fast, light)
+  const dec=await new Promise((res,rej)=>{const p=oc.decodeAudioData(buf,res,rej);if(p&&p.then)p.then(res,rej)});
+  const SR=dec.sampleRate,n=dec.length,ch=dec.numberOfChannels,pcm=new Float32Array(n);
+  for(let c=0;c<ch;c++){const d=dec.getChannelData(c);for(let i=0;i<n;i++)pcm[i]+=d[i]/ch}
+  const out=[];
+  for(let t=0;t<dec.duration;t+=len)out.push({t0:t,blob:wav(pcm.subarray(Math.floor(t*SR),Math.floor(Math.min(t+len,dec.duration)*SR)),SR)});
   return out}
 async function translate(i){
   const x=eps[i];cancelled=false;x.st='run';render();
   try{
-    prog(2,'កំពុងទាញយកសំឡេងពីវីដេអូ...');
+    let sec=0;const tk=setInterval(()=>{sec++;prog(2,`កំពុងទាញយកសំឡេងពីវីដេអូ... ${sec}s`)},1000);prog(2,'កំពុងទាញយកសំឡេងពីវីដេអូ...');
     let chunks;
-    try{chunks=await audioChunks(x.file,45)}
-    catch(e){if(x.file.size>18*1024*1024)throw new Error('ឯកសារធំពេក ហើយអាន audio មិនបាន');chunks=[{t0:0,blob:x.file}]}
+    try{
+      chunks=await Promise.race([audioChunks(x.file,45),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),30000))]);
+    }catch(e){
+      if(x.file.size>18*1024*1024){clearInterval(tk);throw new Error('ឯកសារធំពេក ហើយអាន audio មិនបាន ('+e.message+')')}
+      prog(5,'ប្តូរទៅផ្ញើវីដេអូផ្ទាល់...');chunks=[{t0:0,blob:x.file}];
+    }
+    clearInterval(tk);
     const total=chunks.length;let done=0,res=new Array(total);
     const prompt=`Listen to this audio clip. Source language: ${$('#src').value}.
 Transcribe the spoken dialogue/narration, detect each speaker's gender, and translate into natural spoken Khmer for dubbing (short, easy to read aloud). Times are in seconds from the start of THIS clip.
@@ -237,7 +243,7 @@ function renderSegs(){
   const segs=cur>=0?eps[cur].segs:[];
   $('#segs').innerHTML=segs.map((s,i)=>`<div class="seg" id="sg${i}"><div><small>${fmt(s.start)}</small><br><b class="${s.gender==='female'?'g-f':'g-m'}">${s.gender==='female'?'ស្រី':'ប្រុស'}</b></div>
   <div><small>${s.original||''}</small><textarea data-e="${i}">${s.khmer||''}</textarea></div></div>`).join('')||'<p class="hint">មិនទាន់មានទិន្នន័យ</p>';
-  document.querySelectorAll('[data-e]').forEach(t=>t.oninput=()=>{const g=eps[cur].segs[+t.dataset.e];g.khmer=t.value;g.pcm=null});
+  document.querySelectorAll('[data-e]').forEach(t=>t.oninput=()=>{const sg=eps[cur].segs,g=sg[+t.dataset.e];g.khmer=t.value;if(g.bid)sg.filter(z=>z.bid===g.bid).forEach(z=>{z.bid=0;z.lead=0;z.pcm=null;z.bend=0})});
 }
 
 /* ---------- dubbing playback ---------- */
@@ -262,7 +268,7 @@ vid.ontimeupdate=()=>{
   if(cur<0)return;const t=vid.currentTime,segs=eps[cur].segs;let act=-1;
   segs.forEach((s,i)=>{
     if(t>=s.start&&t<s.end){act=i;
-      if(!spoken.has(i)&&!vid.paused){spoken.add(i);stopAll();s.pcm?playPcm(s):speak(s)}}
+      if(!spoken.has(i)&&!vid.paused){spoken.add(i);stopAll();s.bid?(s.lead&&playPcm(s)):speak(s)}}
   });
   $('#sub').textContent=act>=0?segs[act].khmer:'';
   document.querySelectorAll('.seg').forEach((e,i)=>e.classList.toggle('act',i===act));
@@ -279,16 +285,27 @@ function stopAll(){speechSynthesis.cancel();active.forEach(x=>{try{x.stop()}catc
 function playPcm(s){
   const c=ctx(),b=c.createBuffer(1,s.pcm.length,24000);b.copyToChannel(s.pcm,0);
   const src=c.createBufferSource(),g=c.createGain();src.buffer=b;g.gain.value=$('#dv').value/100;
-  const need=b.duration/Math.max(.6,s.end-s.start);
-  src.playbackRate.value=Math.min(1.6,Math.max(1,need))*(+$('#rate').value/10);
+  const need=b.duration/Math.max(.8,(s.bend||s.end)-s.start);
+  src.playbackRate.value=Math.min(1.7,Math.max(1,need))*(+$('#rate').value/10);
   src.connect(g);g.connect(c.destination);src.start();active.push(src);
 }
-async function tts(text,voice){
+async function tts(group){
   const key=$('#apikey').value.trim();if(!key)throw new Error('សូមបញ្ចូល API Key');
+  const male=$('#gm').value,fem=$('#gf').value;
+  const hasM=group.some(s=>s.gender!=='female'),hasF=group.some(s=>s.gender==='female');
+  let text,speech;
+  if(hasM&&hasF){
+    text=group.map(s=>(s.gender==='female'?'Female: ':'Male: ')+s.khmer).join('\n');
+    speech={multiSpeakerVoiceConfig:{speakerVoiceConfigs:[{speaker:'Male',voiceConfig:{prebuiltVoiceConfig:{voiceName:male}}},{speaker:'Female',voiceConfig:{prebuiltVoiceConfig:{voiceName:fem}}}]}};
+  }else{
+    text=group.map(s=>s.khmer).join('\n');
+    speech={voiceConfig:{prebuiltVoiceConfig:{voiceName:hasF?fem:male}}};
+  }
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${$('#tm').value.trim()}:generateContent?key=${key}`,{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
-  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
+    body:JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:speech}})});
+  const d=await r.json();
+  if(!r.ok){const e=new Error(d.error?.message||r.status);e.status=r.status;throw e}
   const part=(d.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData);
   if(!part)throw new Error('Google មិនផ្ញើសំឡេងមកវិញ');
   const bin=atob(part.inlineData.data),n=bin.length>>1,out=new Float32Array(n);
@@ -299,17 +316,23 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('#mk').onclick=async()=>{
   const x=eps[cur];if(!x||!x.segs.length){log('សូមបកប្រែវីដេអូជាមុន');return}
   ctx();cancelled=false;
-  const todo=x.segs.filter(s=>s.khmer&&!s.pcm);let done=0,next=0,err=null;
+  const todo=x.segs.filter(s=>s.khmer&&!s.bid);
   if(!todo.length){log('សំឡេងរួចរាល់អស់ហើយ');return}
-  prog(1,'កំពុងបង្កើតសំឡេងខ្មែរ...');
-  const w=async()=>{while(next<todo.length&&!cancelled&&!err){const s=todo[next++];
-    const v=s.gender==='female'?$('#gf').value:$('#gm').value;
-    for(let t=0;t<3;t++){try{s.pcm=await tts(s.khmer,v);break}catch(e){if(t===2){err=e;return}await sleep(2500*(t+1))}}
-    done++;prog(done/todo.length*100,`បង្កើតសំឡេង ${done}/${todo.length}`)}};
+  const k=Math.min(10,Math.max(1,Math.ceil(todo.length/6)));   // ≤ ~6 សំណើ ដើម្បីសន្សំកូតា
+  const groups=[];for(let i=0;i<todo.length;i+=k)groups.push(todo.slice(i,i+k));
+  let done=0,next=0,err=null;prog(1,`កំពុងបង្កើតសំឡេងខ្មែរ (${groups.length} សំណើ)...`);
+  const w=async()=>{while(next<groups.length&&!cancelled&&!err){const g=groups[next++];
+    for(let t=0;t<3;t++){try{
+        const pcm=await tts(g);const id=Date.now()+Math.random();
+        g.forEach(z=>{z.bid=id;z.lead=0;z.pcm=null});g[0].lead=1;g[0].pcm=pcm;g[0].bend=g[g.length-1].end;break;
+      }catch(e){
+        if(/quota|per day|exceeded/i.test(e.message)||t===2){err=e;return}
+        await sleep(3000*(t+1))}}
+    done++;prog(done/groups.length*100,`បង្កើតសំឡេង ${done}/${groups.length}`)}};
   await Promise.all(Array.from({length:2},w));
   $('#ov2').classList.remove('on');
-  if(err)log('កំហុសសំឡេង: '+err.message+(done?` (បានរួច ${done} ឃ្លា ចុចម្តងទៀតដើម្បីបន្ត)`:''));
-  else{$('#ov').value=8;vid.volume=.08;$('#v1').textContent=8;log(`បង្កើតសំឡេងខ្មែររួចរាល់ ${done} ឃ្លា។ ចុច Play ដើម្បីស្តាប់`)}
+  if(err)log(/quota|per day|exceeded/i.test(err.message)?'កូតាសំឡេងឥតគិតថ្លៃប្រចាំថ្ងៃអស់ហើយ។ សូមរង់ចាំ ឬប្រើ API Key ពី project ថ្មី/បើក billing។ '+(done?`(បានរួច ${done}/${groups.length})`:''):'កំហុសសំឡេង: '+err.message);
+  else{$('#ov').value=8;vid.volume=.08;$('#v1').textContent=8;log(`បង្កើតសំឡេងខ្មែររួចរាល់ (${groups.length} សំណើ)។ ចុច Play ដើម្បីស្តាប់`)}
 };
 const bb=$('#blurbar');
 const ub=()=>{bb.style.display=$('#bl').checked?'block':'none';bb.style.bottom=$('#bpos').value+'%';bb.style.height=$('#bh').value+'%'};
