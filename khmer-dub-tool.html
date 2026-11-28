@@ -97,6 +97,7 @@ input[type=range]{padding:0;accent-color:var(--cy);flex:1}
       <label style="min-width:auto">ម៉ូដែល</label>
       <input id="model" list="ml" value="gemini-3.8-flash" style="max-width:220px"><datalist id="ml"><option value="gemini-3.8-flash"><option value="gemini-flash-latest"><option value="gemini-flash-lite-latest"></datalist>
     </div>
+    <div class="row"><label style="min-width:auto">របៀប</label><select id="mode"><option value="src">ទាញអក្សរដើម → បកប្រែដោយ Gemini app (ឥតគិតថ្លៃ)</option><option value="full">AI បកប្រែក្នុង tool (ប្រើ API)</option></select></div>
     <div class="row">
       <input type="file" id="file" class="filebtn" multiple accept="video/*,audio/*,.mp4,.mov,.mkv,.m4a,.mp3" onchange="addFiles(this.files);this.value=''">
       <button class="or" id="all">បកប្រែទាំងអស់</button>
@@ -105,6 +106,18 @@ input[type=range]{padding:0;accent-color:var(--cy);flex:1}
     <p class="hint">អាចអូសវីដេអូមកដាក់ក្នុងទំព័រនេះដោយផ្ទាល់ក៏បាន។ ទំហំឯកសារ ≤ 18MB ក្នុងមួយភាគ (tool ទាញតែសំឡេង ដូច្នេះវីដេអូវែងក៏បាន)។</p>
     <div id="eps"></div>
     <div id="log"></div>
+    <div class="box" style="margin-top:12px;background:#150d2c">
+      <b>ជំហាន Gemini app → Voicertool</b>
+      <p class="hint" style="margin:6px 0">១) ទាញអក្សរដើម (ចុច «បកប្រែ» ក្នុងរបៀប «ទាញអក្សរដើម»)។ ២) Copy ទៅ Gemini។ ៣) Copy ចម្លើយ Gemini មកបិទភ្ជាប់ខាងក្រោម។ ៤) Copy SRT ខ្មែរ ទៅ Voicertool (STS) បង្កើតសំឡេង។ ៥) ទាញ MP3 មកដាក់ក្នុង tool នេះ។</p>
+      <div class="row"><button id="cpSrc">១) 📋 Copy SRT ដើម + ពាក្យបញ្ជា</button><button class="s" id="gem">២) បើក Gemini</button></div>
+      <textarea id="pasteK" style="min-height:90px;margin-top:8px" placeholder="៣) បិទភ្ជាប់ SRT ខ្មែរពី Gemini ត្រង់នេះ"></textarea>
+      <div class="row"><button class="or" id="impK">នាំចូលអក្សរខ្មែរ</button></div>
+      <div class="row"><label style="min-width:auto">សំឡេង</label><select id="split"><option value="all">សំឡេងតែមួយ</option><option value="gender">បំបែក ប្រុស / ស្រី (សំឡេងពីរ)</option></select></div>
+      <div class="row" id="parts"></div>
+      <div class="row"><button class="s" id="vo">៤) បើក Voicertool (STS)</button></div>
+      <div class="row"><label style="min-width:auto">៥) ដាក់សំឡេង MP3/WAV</label><input type="file" id="dubfile" class="filebtn" multiple accept="audio/*,.mp3,.wav,.m4a" onchange="importDub(this.files);this.value=''"></div>
+      <div class="row"><label>ប្តូរពេលសំឡេង <span id="offv">0</span>s</label><input type="range" id="off" min="-3" max="3" step="0.1" value="0"></div>
+    </div>
     <h3 style="margin-bottom:0">ឃ្លាបកប្រែ (កែបាន)</h3>
     <div id="segs"></div>
   </div>
@@ -183,7 +196,7 @@ function render(){
   document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>translate(+b.dataset.tr));
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{eps.splice(+b.dataset.rm,1);cur=Math.min(cur,eps.length-1);cur>=0?select(cur):($('#vid').removeAttribute('src'),renderSegs());render()});
 }
-function select(i){cur=i;speechSynthesis.cancel();spoken.clear();$('#vid').src=eps[i].url;render();renderSegs()}
+function select(i){cur=i;stopDub();speechSynthesis.cancel();spoken.clear();$('#vid').src=eps[i].url;render();renderSegs()}
 
 let cancelled=false;
 const prog=(p,t)=>{$('#ov2').classList.add('on');$('#ring').style.setProperty('--p',p);$('#pc').textContent=Math.round(p)+'%';$('#ptxt').textContent=t};
@@ -217,15 +230,19 @@ async function translate(i){
     }
     clearInterval(tk);
     const total=chunks.length;let done=0,res=new Array(total);
-    const prompt=`Listen to this audio clip. Source language: ${$('#src').value}.
+    const srcMode=$('#mode').value==='src';
+    const promptFull=`Listen to this audio clip. Source language: ${$('#src').value}.
 Transcribe the spoken dialogue/narration, detect each speaker's gender, and translate into natural spoken Khmer for dubbing (short, easy to read aloud). Times are in seconds from the start of THIS clip.
 Return ONLY a JSON array: [{"start":0.0,"end":0.0,"gender":"male"|"female","original":"...","khmer":"..."}]. Return [] if no speech.`;
+    const prompt=srcMode?`Listen to this audio clip. Source language: ${$('#src').value}.
+Transcribe all spoken dialogue exactly in its ORIGINAL language (do NOT translate) and detect each speaker's gender. Times are in seconds from the start of THIS clip.
+Return ONLY a JSON array: [{"start":0.0,"end":0.0,"gender":"male"|"female","original":"..."}]. Return [] if no speech.`:promptFull;
     let next=0;
     const worker=async()=>{while(next<total&&!cancelled){const k=next++;
       for(let tr=0;tr<4;tr++){
         try{
           const t=await gemini([{inline_data:{mime_type:chunks[k].blob.type||'audio/wav',data:await b64(chunks[k].blob)}},{text:prompt}],true);
-          res[k]=JSON.parse(t.replace(/```json|```/g,'').trim()).map(s=>({...s,start:s.start+chunks[k].t0,end:s.end+chunks[k].t0}));break;
+          res[k]=JSON.parse(t.replace(/```json|```/g,'').trim()).map(s=>({...s,khmer:s.khmer||'',start:s.start+chunks[k].t0,end:s.end+chunks[k].t0}));break;
         }catch(e){if(tr===3)throw e;await new Promise(r=>setTimeout(r,2500*(tr+1)))}}
       done++;prog(5+done/total*95,`កំពុងបកប្រែ ${done}/${total} ផ្នែក`)}};
     await Promise.all(Array.from({length:Math.min(4,total)},worker));
@@ -239,7 +256,7 @@ $('#all').onclick=async()=>{for(let i=0;i<eps.length;i++)if(eps[i].st!=='ok')awa
 
 /* ---------- segments ---------- */
 const fmt=s=>{s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')};
-function renderSegs(){
+function renderSegs(){setTimeout(()=>{try{renderParts()}catch(e){}},0);
   const segs=cur>=0?eps[cur].segs:[];
   $('#segs').innerHTML=segs.map((s,i)=>`<div class="seg" id="sg${i}"><div><small>${fmt(s.start)}</small><br><b class="${s.gender==='female'?'g-f':'g-m'}">${s.gender==='female'?'ស្រី':'ប្រុស'}</b></div>
   <div><small>${s.original||''}</small><textarea data-e="${i}">${s.khmer||''}</textarea></div></div>`).join('')||'<p class="hint">មិនទាន់មានទិន្នន័យ</p>';
@@ -265,15 +282,16 @@ function speak(s){
   speechSynthesis.speak(u);
 }
 vid.ontimeupdate=()=>{
-  if(cur<0)return;const t=vid.currentTime,segs=eps[cur].segs;let act=-1;
+  if(cur<0)return;driftCheck();const t=vid.currentTime,segs=eps[cur].segs;let act=-1;
   segs.forEach((s,i)=>{
     if(t>=s.start&&t<s.end){act=i;
-      if(!spoken.has(i)&&!vid.paused){spoken.add(i);stopAll();s.bid?(s.lead&&playPcm(s)):speak(s)}}
+      if(!spoken.has(i)&&!vid.paused&&!eps[cur].dub){spoken.add(i);stopAll();s.bid?(s.lead&&playPcm(s)):speak(s)}}
   });
   $('#sub').textContent=act>=0?segs[act].khmer:'';
   document.querySelectorAll('.seg').forEach((e,i)=>e.classList.toggle('act',i===act));
 };
-vid.onseeked=()=>{spoken.clear();stopAll()};
+vid.onseeked=()=>{spoken.clear();stopAll();if(!vid.paused)startDub()};
+vid.onplaying=()=>startDub();vid.onwaiting=()=>stopDub();
 vid.onpause=()=>stopAll();
 vid.onplay=()=>{ctx();if(vid.currentTime<.3)spoken.clear()};
 
@@ -281,7 +299,7 @@ vid.onplay=()=>{ctx();if(vid.currentTime<.3)spoken.clear()};
 /* ---------- Gemini TTS (សំឡេងខ្មែរ) ---------- */
 let actx=null,active=[];
 const ctx=()=>{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx};
-function stopAll(){speechSynthesis.cancel();active.forEach(x=>{try{x.stop()}catch(e){}});active=[]}
+function stopAll(){stopDub();speechSynthesis.cancel();active.forEach(x=>{try{x.stop()}catch(e){}});active=[]}
 function playPcm(s){
   const c=ctx(),b=c.createBuffer(1,s.pcm.length,24000);b.copyToChannel(s.pcm,0);
   const src=c.createBufferSource(),g=c.createGain();src.buffer=b;g.gain.value=$('#dv').value/100;
@@ -334,6 +352,74 @@ $('#mk').onclick=async()=>{
   if(err)log(/quota|per day|exceeded/i.test(err.message)?'កូតាសំឡេងឥតគិតថ្លៃប្រចាំថ្ងៃអស់ហើយ។ សូមរង់ចាំ ឬប្រើ API Key ពី project ថ្មី/បើក billing។ '+(done?`(បានរួច ${done}/${groups.length})`:''):'កំហុសសំឡេង: '+err.message);
   else{$('#ov').value=8;vid.volume=.08;$('#v1').textContent=8;log(`បង្កើតសំឡេងខ្មែររួចរាល់ (${groups.length} សំណើ)។ ចុច Play ដើម្បីស្តាប់`)}
 };
+
+/* ---------- Gemini app / Voicertool workflow ---------- */
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);log('បាន Copy ✓ ('+t.length+' តួអក្សរ)')}
+  catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
+    try{document.execCommand('copy');log('បាន Copy ✓')}catch(_){log('Copy មិនបាន សូម Copy ដោយដៃ')}a.remove()}
+}
+const srtText=(arr,f)=>arr.map((s,i)=>`${i+1}\n${ts(s.start)} --> ${ts(s.end)}\n${(s[f]||'').replace(/\n+/g,' ')}\n`).join('\n');
+function chunkSegs(arr,f,max=4600){const out=[];let cu=[],len=0;
+  arr.forEach(s=>{const l=40+(s[f]||'').length;if(cu.length&&len+l>max){out.push(cu);cu=[];len=0}cu.push(s);len+=l});
+  if(cu.length)out.push(cu);return out}
+function renderParts(){
+  const box=$('#parts');box.innerHTML='';
+  const x=eps[cur];if(!x||!x.segs.some(s=>s.khmer))return;
+  const gs=$('#split').value==='gender'?[['ប្រុស',x.segs.filter(s=>s.gender!=='female')],['ស្រី',x.segs.filter(s=>s.gender==='female')]]:[['',x.segs]];
+  gs.forEach(([lab,arr])=>{if(!arr.length)return;
+    chunkSegs(arr,'khmer').forEach((ch,i,all)=>{const b=document.createElement('button');b.className='s';
+      b.textContent=`📋 Copy SRT ខ្មែរ ${lab} ${all.length>1?(i+1)+'/'+all.length:''}`.replace(/\s+/g,' ');
+      b.onclick=()=>copyText(srtText(ch,'khmer'));box.appendChild(b)})});
+}
+$('#split').onchange=renderParts;
+$('#cpSrc').onclick=()=>{
+  const x=eps[cur];if(!x||!x.segs.length){log('សូមចុច «បកប្រែ» ដើម្បីទាញអក្សរដើមជាមុន');return}
+  const head='Translate the following SRT subtitles from Chinese into natural spoken Khmer for dubbing (short, easy to read aloud). Keep the numbering and timestamps EXACTLY unchanged; translate only the text. Reply with ONLY the SRT inside one code block, no explanation.\n\n';
+  copyText(head+srtText(x.segs,'original'));
+};
+$('#gem').onclick=()=>window.open('https://gemini.google.com/app','_blank');
+$('#vo').onclick=()=>window.open('https://voicertool.com/subs','_blank');
+function parseSrt(t){
+  return t.replace(/```[a-z]*/gi,'').replace(/\r/g,'').split(/\n\s*\n/).map(b=>{
+    const L=b.trim().split('\n'),i=L.findIndex(l=>/-->/.test(l));if(i<0)return null;
+    const m=L[i].match(/(\d+):(\d+):(\d+)[,.](\d+)/);if(!m)return null;
+    return{start:+m[1]*3600+ +m[2]*60+ +m[3]+ +('0.'+m[4]),text:L.slice(i+1).join(' ').trim()}}).filter(Boolean)}
+$('#impK').onclick=()=>{
+  const x=eps[cur];if(!x||!x.segs.length){log('សូមទាញអក្សរពីវីដេអូជាមុន');return}
+  const bl=parseSrt($('#pasteK').value);if(!bl.length){log('រកមិនឃើញ SRT ក្នុងអក្សរដែលបិទភ្ជាប់');return}
+  const same=bl.length===x.segs.length;let n=0;
+  bl.forEach((b,i)=>{
+    const s=same?x.segs[i]:x.segs.reduce((a,c)=>Math.abs(c.start-b.start)<Math.abs(a.start-b.start)?c:a);
+    if(s&&(same||Math.abs(s.start-b.start)<3)){s.khmer=b.text;s.bid=0;s.lead=0;s.pcm=null;n++}});
+  renderSegs();log(`នាំចូលអក្សរខ្មែរ ${n}/${x.segs.length} ឃ្លា ✓ ឥឡូវ Copy SRT ខ្មែរ ទៅ Voicertool`);
+};
+let dubSrc=null,dubGain=null,dubC0=0,dubM0=0;
+function stopDub(){try{dubSrc&&dubSrc.stop()}catch(e){}dubSrc=null}
+function startDub(){
+  stopDub();const x=eps[cur];if(!x||!x.dub||vid.paused)return;
+  const c=ctx(),t=vid.currentTime+ +$('#off').value;
+  dubSrc=c.createBufferSource();dubSrc.buffer=x.dub;dubGain=c.createGain();dubGain.gain.value=$('#dv').value/100;
+  dubSrc.connect(dubGain);dubGain.connect(c.destination);
+  if(t>=0)dubSrc.start(0,Math.min(t,Math.max(0,x.dub.duration-.01)));else dubSrc.start(c.currentTime-t,0);
+  dubC0=c.currentTime;dubM0=vid.currentTime;
+}
+function driftCheck(){const x=eps[cur];if(!dubSrc||!x||!x.dub||vid.paused)return;
+  if(Math.abs((vid.currentTime-dubM0)-(actx.currentTime-dubC0))>.35)startDub()}
+async function importDub(files){
+  const x=eps[cur];if(!x){log('សូមបញ្ចូលវីដេអូជាមុន');return}
+  if(!files||!files.length)return;const arr=[...files],c=ctx();log('កំពុងអានសំឡេង...');
+  try{
+    const bufs=[];for(const f of arr)bufs.push(await c.decodeAudioData(await f.arrayBuffer()));
+    const len=Math.max(...bufs.map(b=>b.length)),out=c.createBuffer(1,len,c.sampleRate),d=out.getChannelData(0);
+    bufs.forEach(b=>{const n=b.numberOfChannels;for(let ch=0;ch<n;ch++){const sd=b.getChannelData(ch);for(let i=0;i<sd.length;i++)d[i]+=sd[i]/n}});
+    for(let i=0;i<len;i++)d[i]=Math.max(-1,Math.min(1,d[i]));
+    x.dub=out;$('#ov').value=5;vid.volume=.05;$('#v1').textContent=5;
+    log(`ដាក់សំឡេងរួចរាល់ (${out.duration.toFixed(1)}s, ${bufs.length} ឯកសារ)។ ចុច Play លើវីដេអូ។ បើយឺត/លឿន សូមរំកិល «ប្តូរពេលសំឡេង»`);
+  }catch(e){log('អានសំឡេងមិនបាន: '+e.message)}
+}
+$('#dv').addEventListener('input',()=>{if(dubGain)dubGain.gain.value=$('#dv').value/100});
+$('#off').oninput=()=>{$('#offv').textContent=$('#off').value;if(dubSrc)startDub()};
 const bb=$('#blurbar');
 const ub=()=>{bb.style.display=$('#bl').checked?'block':'none';bb.style.bottom=$('#bpos').value+'%';bb.style.height=$('#bh').value+'%'};
 ['bl','bpos','bh'].forEach(id=>$('#'+id).oninput=ub);
