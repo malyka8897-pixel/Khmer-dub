@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MT Dubber Free – AI Video Dubbing to Khmer</title>
+<meta name="theme-color" content="#06080f">
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06080f;--panel:#0e1322;--line:#1d2640;--text:#e8ecf8;--mute:#8b95b3;--accent:#5b8cff;--accent2:#9b6bff;--ok:#3ddc97;--err:#ff6b6b}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:'Kantumruy Pro',system-ui,sans-serif;line-height:1.6;min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:880px;margin:0 auto;padding:24px 16px 48px}
+header{text-align:center;padding:28px 0 20px}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);margin:0 0 8px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{color:var(--mute);margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}
+.card h2{font-size:1.05rem;margin:0 0 12px}
+label{display:block;color:var(--mute);font-size:.9rem;margin-bottom:6px}
+input[type=password],input[type=text],select{width:100%;background:#080c18;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute);cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.drop.on{border-color:var(--accent);color:var(--text)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.voices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.voice{border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:#080c18;text-align:left;color:var(--text);font:inherit}
+.voice small{display:block;color:var(--mute)}
+.voice[aria-pressed=true]{border-color:var(--accent);background:#101a38}
+button.go{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--accent),var(--accent2));cursor:pointer}
+button.go:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;font:inherit;cursor:pointer}
+video{width:100%;border-radius:12px;background:#000;max-height:420px}
+#status{margin-top:12px;color:var(--mute);min-height:1.6em}
+#status.err{color:var(--err)}#status.ok{color:var(--ok)}
+.seg{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:70px 1fr;gap:10px}
+.seg time{color:var(--accent);font-variant-numeric:tabular-nums}
+.seg.now{background:#101a38}
+.seg textarea{width:100%;background:transparent;border:0;color:var(--text);font:inherit;resize:vertical;min-height:2.4em}
+.hint{font-size:.85rem;color:var(--mute);margin-top:8px}
+footer{text-align:center;color:var(--mute);font-size:.85rem;margin-top:28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>MT Dubber Free</h1>
+  <p>បកប្រែ និងថតសំឡេងវីដេអូជាភាសាខ្មែរដោយ AI – ឥតគិតថ្លៃ</p>
+</header>
+
+<section class="card">
+  <h2>១. Gemini API Key</h2>
+  <label for="key">ទទួលបានឥតគិតថ្លៃនៅ aistudio.google.com (រក្សាទុកក្នុងកុំព្យូទ័រអ្នកតែប៉ុណ្ណោះ)</label>
+  <input id="key" type="password" placeholder="AIza..." autocomplete="off">
+</section>
+
+<section class="card">
+  <h2>២. ជ្រើសរើសវីដេអូ</h2>
+  <label class="drop" id="drop" for="file" style="display:block">ចុចទីនេះដើម្បីជ្រើសរើសវីដេអូ (ខ្នាតតូចជាង ~20MB)</label>
+  <input id="file" class="sr" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.avi,.m4v,.3gp">
+  <video id="vid" controls hidden playsinline></video>
+</section>
+
+<section class="card">
+  <h2>៣. ជ្រើសរើសសំឡេង</h2>
+  <div class="voices">
+    <button class="voice" data-v="male" aria-pressed="true">Piseth<small>សំឡេងបុរស</small></button>
+    <button class="voice" data-v="female" aria-pressed="false">Sreymom<small>សំឡេងស្ត្រី</small></button>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <div><label for="lang">ភាសាដើម</label>
+      <select id="lang"><option value="auto">រកឃើញដោយស្វ័យប្រវត្តិ</option><option>English</option><option>Chinese</option><option>Thai</option><option>Korean</option><option>Japanese</option><option>Vietnamese</option></select></div>
+    <div><label for="rate">ល្បឿនសំឡេង</label>
+      <select id="rate"><option value="0.9">យឺត</option><option value="1" selected>ធម្មតា</option><option value="1.15">លឿន</option></select></div>
+  </div>
+  <button class="go" id="go" disabled>បកប្រែជាភាសាខ្មែរ</button>
+  <div id="status" role="status"></div>
+</section>
+
+<section class="card" id="out" hidden>
+  <h2>៤. លទ្ធផល</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+    <button class="ghost" id="play">▶ ចាក់ជាមួយសំឡេងខ្មែរ</button>
+    <button class="ghost" id="stop">■ ឈប់</button>
+    <button class="ghost" id="srt">ទាញយក .srt</button>
+  </div>
+  <div id="segs"></div>
+  <p class="hint">អាចកែអត្ថបទខ្មែរបានមុនចាក់។ សំឡេងប្រើ Text-to-Speech របស់ browser (km-KH)។</p>
+</section>
+
+<footer>ដំណើរការទាំងស្រុងក្នុង browser របស់អ្នក</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+let file=null, segs=[], voice='male', playing=false;
+const st=(m,c='')=>{$('#status').textContent=m;$('#status').className=c};
+try{$('#key').value=localStorage.getItem('mtd_key')||''}catch(e){}
+
+$('#drop').ondragover=e=>{e.preventDefault();$('#drop').classList.add('on')};
+$('#drop').ondragleave=()=>$('#drop').classList.remove('on');
+$('#drop').ondrop=e=>{e.preventDefault();pick(e.dataTransfer.files[0])};
+$('#file').onchange=e=>pick(e.target.files[0]);
+function pick(f){
+  if(!f)return;
+  if(!(f.type.startsWith('video/')||/\.(mp4|mov|mkv|webm|avi|m4v|3gp)$/i.test(f.name)))return st('ប្រភេទឯកសារមិនត្រឹមត្រូវ សូមជ្រើសរើសវីដេអូ (mp4, mov, webm…)','err');
+  file=f;$('#vid').src=URL.createObjectURL(f);$('#vid').hidden=false;
+  $('#drop').textContent=f.name;$('#go').disabled=false;st('បានជ្រើសរើសវីដេអូ៖ '+(f.size/1048576).toFixed(1)+' MB','ok');
+}
+document.querySelectorAll('.voice').forEach(b=>b.onclick=()=>{
+  voice=b.dataset.v;document.querySelectorAll('.voice').forEach(x=>x.setAttribute('aria-pressed',x===b));
+});
+
+const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+
+$('#go').onclick=async()=>{
+  const key=$('#key').value.trim();
+  if(!key)return st('សូមបញ្ចូល Gemini API Key','err');
+  if(file.size>20*1024*1024)return st('វីដេអូធំពេក សូមកាត់ឱ្យតូចជាង 20MB','err');
+  try{localStorage.setItem('mtd_key',key)}catch(e){}
+  $('#go').disabled=true;st('កំពុងបកប្រែ… សូមរង់ចាំ');
+  try{
+    const data=await b64(file);
+    const src=$('#lang').value==='auto'?'the original language':$('#lang').value;
+    const prompt=`Listen to this video's speech (${src}). Transcribe and translate into natural spoken Khmer, split into short segments. Return ONLY a JSON array: [{"start":seconds,"end":seconds,"text":"Khmer text"}].`;
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:file.type,data}},{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})
+    });
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error?.message||'API error');
+    segs=JSON.parse(j.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim());
+    render();$('#out').hidden=false;st('បកប្រែរួចរាល់','ok');
+  }catch(e){st('បរាជ័យ៖ '+e.message,'err')}
+  $('#go').disabled=false;
+};
+
+const fmt=t=>{t=Math.max(0,t);return String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(1).padStart(4,'0')};
+function render(){
+  $('#segs').innerHTML='';
+  segs.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='seg';d.id='s'+i;
+    d.innerHTML=`<time>${fmt(s.start)}</time><textarea aria-label="អត្ថបទខ្មែរ"></textarea>`;
+    const ta=d.querySelector('textarea');ta.value=s.text;ta.oninput=()=>s.text=ta.value;
+    $('#segs').appendChild(d);
+  });
+}
+
+function pickVoice(){
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('km'));
+  return vs.find(v=>voice==='male'?/piseth|male/i.test(v.name):/sreymom|female/i.test(v.name))||vs[0]||null;
+}
+let idx=-1;
+function speak(i){
+  if(!playing||i>=segs.length)return;
+  idx=i;document.querySelectorAll('.seg').forEach(x=>x.classList.remove('now'));
+  $('#s'+i)?.classList.add('now');
+  const u=new SpeechSynthesisUtterance(segs[i].text);
+  u.lang='km-KH';u.rate=parseFloat($('#rate').value);
+  const v=pickVoice();if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+$('#vid').addEventListener('timeupdate',()=>{
+  if(!playing)return;
+  const t=$('#vid').currentTime;
+  const i=segs.findIndex(s=>t>=s.start&&t<s.end);
+  if(i>=0&&i!==idx&&!speechSynthesis.speaking)speak(i);
+});
+$('#play').onclick=()=>{
+  if(!segs.length)return;
+  const v=$('#vid');v.muted=true;v.currentTime=0;idx=-1;playing=true;v.play();
+};
+$('#stop').onclick=()=>{playing=false;speechSynthesis.cancel();$('#vid').pause();$('#vid').muted=false};
+$('#vid').onended=()=>{playing=false;speechSynthesis.cancel()};
+
+$('#srt').onclick=()=>{
+  const ts=t=>{const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60),ms=Math.round((t%1)*1000);
+    return [h,m,s].map(n=>String(n).padStart(2,'0')).join(':')+','+String(ms).padStart(3,'0')};
+  const out=segs.map((s,i)=>`${i+1}\n${ts(s.start)} --> ${ts(s.end)}\n${s.text}\n`).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/plain'}));a.download='khmer.srt';a.click();
+};
+speechSynthesis.getVoices();
+</script>
+</body>
+</html>
