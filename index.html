@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Site Report" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Daily Site Report — ការដ្ឋាន &amp; ស្ថាបត្យកម្ម</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans Khmer', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @media print {
+      body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      img { max-width: 100% !important; break-inside: avoid; }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="hard-hat" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Daily Site Report</h1>
+          <p class="text-[11px] text-slate-500 truncate">ការដ្ឋានសំណង់ &amp; ស្ថាបត្យកម្ម</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="autosaveBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span id="autosaveText">រក្សាទុកស្វ័យប្រវត្តិ</span>
+        </span>
+        <button id="navHomeBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          ទំព័រដើម
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4 pb-24 no-print">
+
+    <!-- VIEW 1: DASHBOARD HOME -->
+    <section id="viewHome" class="space-y-4">
+      <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-5 text-white shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/20 mb-2">
+              ប្រព័ន្ធគ្រប់គ្រងការដ្ឋានប្រចាំថ្ងៃ
+            </span>
+            <h2 class="text-xl sm:text-2xl font-bold">របាយការណ៍ការដ្ឋាន និងស្ថាបត្យកម្ម</h2>
+            <p class="text-xs sm:text-sm text-blue-100 mt-1">
+              កត់ត្រាពលកម្ម វឌ្ឍនភាព ការត្រួតពិនិត្យស្ថាបត្យកម្ម រូបថត និងបង្កើត PDF ក្នុងពេលតែមួយ
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button id="btnNewReport" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-blue-700 font-bold text-sm shadow hover:bg-blue-50 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>របាយការណ៍ថ្មី</span>
+            </button>
+            <button id="btnResumeDraft" class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-500/40 border border-white/30 text-white font-semibold text-sm hover:bg-blue-500/60 transition">
+              <i data-lucide="file-edit" class="w-4 h-4"></i>
+              <span>បន្តព្រាងចុងក្រោយ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Menu Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button id="cardGoReport" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-400 hover:shadow transition text-left">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-2.5">
+            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+          </div>
+          <div class="font-bold text-sm text-slate-800">បង្កើតរបាយការណ៍</div>
+          <div class="text-xs text-slate-500 mt-0.5">៥ ជំហានងាយស្រួល</div>
+        </button>
+
+        <button id="cardGoSites" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-amber-400 hover:shadow transition text-left">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2.5">
+            <i data-lucide="building-2" class="w-5 h-5"></i>
+          </div>
+          <div class="font-bold text-sm text-slate-800">បញ្ជីការដ្ឋាន</div>
+          <div class="text-xs text-slate-500 mt-0.5"><span id="homeSiteCount">3</span> គម្រោងសកម្ម</div>
+        </button>
+
+        <button id="cardGoHistory" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-emerald-400 hover:shadow transition text-left">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2.5">
+            <i data-lucide="folder-check" class="w-5 h-5"></i>
+          </div>
+          <div class="font-bold text-sm text-slate-800">ប្រវត្តិ &amp; អនុម័ត</div>
+          <div class="text-xs text-slate-500 mt-0.5"><span id="homeReportCount">2</span> របាយការណ៍</div>
+        </button>
+
+        <button id="cardGoSchedule" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-purple-400 hover:shadow transition text-left">
+          <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-2.5">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
+          </div>
+          <div class="font-bold text-sm text-slate-800">វឌ្ឍនភាពគម្រោង</div>
+          <div class="text-xs text-slate-500 mt-0.5">ធៀបនឹង Baseline</div>
+        </button>
+      </div>
+
+      <!-- KPI Summary + Schedule Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">វឌ្ឍនភាពធៀបនឹងផែនការ (Baseline vs. Actual)</h3>
+              <p class="text-xs text-slate-500">ការតាមដានល្បឿនការងារការដ្ឋាន និងស្ថាបត្យកម្មប្រចាំសប្តាហ៍</p>
+            </div>
+            <span id="scheduleStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+              ទាន់ផែនការ (+2%)
+            </span>
+          </div>
+          <div class="relative h-60">
+            <canvas id="baselineChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between space-y-3">
+          <div>
+            <h3 class="font-bold text-sm text-slate-900 mb-3">សង្ខេបថ្ងៃនេះ</h3>
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span class="text-xs text-slate-600">កម្លាំងពលកម្មសរុប</span>
+                <span id="kpiManpower" class="text-sm font-bold text-blue-700 tabular-nums">0 នាក់</span>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span class="text-xs text-slate-600">ការត្រួតពិនិត្យស្ថាបត្យកម្ម</span>
+                <span id="kpiArchPass" class="text-sm font-bold text-emerald-700 tabular-nums">0 / 6 Pass</span>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span class="text-xs text-slate-600">រូបថតការដ្ឋាន</span>
+                <span id="kpiPhotos" class="text-sm font-bold text-indigo-700 tabular-nums">0 សន្លឹក</span>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span class="text-xs text-slate-600">ចំណុចខ្វះខាត (NCR/Snag)</span>
+                <span id="kpiSnags" class="text-sm font-bold text-amber-700 tabular-nums">0 ករណី</span>
+              </div>
+            </div>
+          </div>
+          <button id="btnHomeQuickContinue" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+            បើកទម្រង់របាយការណ៍
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Reports Preview -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm text-slate-900">របាយការណ៍ថ្មីៗ</h3>
+          <button id="btnViewAllHistory" class="text-xs font-semibold text-blue-600 hover:underline">មើលទាំងអស់</button>
+        </div>
+        <div id="homeRecentList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: 5-STEP REPORT BUILDER -->
+    <section id="viewReport" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="reportIdBadge" class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold text-xs tabular-nums">DSR-261215-01</span>
+              <span class="text-xs text-emerald-600 font-medium flex items-center gap-1">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                រក្សាទុកក្នុងទូរស័ព្ទដោយស្វ័យប្រវត្តិ
+              </span>
+            </div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 mt-1">របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ (៥ ជំហាន)</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnResetDraft" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              សម្អាតទម្រង់
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5 mt-3">
+          <button data-jump-step="1" class="step-pill py-1.5 px-1 rounded-lg text-[11px] font-semibold text-center transition bg-blue-600 text-white">១. ការដ្ឋាន</button>
+          <button data-jump-step="2" class="step-pill py-1.5 px-1 rounded-lg text-[11px] font-semibold text-center transition bg-slate-100 text-slate-600">២. ទីតាំង</button>
+          <button data-jump-step="3" class="step-pill py-1.5 px-1 rounded-lg text-[11px] font-semibold text-center transition bg-slate-100 text-slate-600">៣. ព័ត៌មាន</button>
+          <button data-jump-step="4" class="step-pill py-1.5 px-1 rounded-lg text-[11px] font-semibold text-center transition bg-slate-100 text-slate-600">៤. រូបថត</button>
+          <button data-jump-step="5" class="step-pill py-1.5 px-1 rounded-lg text-[11px] font-semibold text-center transition bg-slate-100 text-slate-600">៥. ផ្ញើ/PDF</button>
+        </div>
+      </div>
+
+      <!-- STEP 1 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <button data-toggle-step="1" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2.5">
+            <span id="stepIcon1" class="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">១</span>
+            <div>
+              <div class="font-bold text-sm text-slate-900">ជំហានទី ១៖ ការដ្ឋាន និងព័ត៌មានទូទៅ</div>
+              <div id="step1Summary" class="text-xs text-slate-500">ជ្រើសរើសការដ្ឋាន កាលបរិច្ឆេទ និងអាកាសធាតុ</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <div id="stepBody1" class="px-4 pb-4 pt-1 border-t border-slate-100 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">ជ្រើសរើសការដ្ឋាន / គម្រោង</label>
+              <select id="inpSite" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">កាលបរិច្ឆេទ (Date)</label>
+              <input id="inpDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">អាកាសធាតុ (ព្រឹក / រសៀល)</label>
+              <select id="inpWeather" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                <option value="ស្រឡះល្អ / Sunny">ស្រឡះល្អ (Sunny)</option>
+                <option value="មានពពក / Cloudy">មានពពក (Cloudy)</option>
+                <option value="ភ្លៀងរលឹម / Light Rain">ភ្លៀងរលឹម (Light Rain)</option>
+                <option value="ភ្លៀងខ្លាំង - ផ្អាកការងារ / Heavy Rain">ភ្លៀងខ្លាំង - ផ្អាកការងារ (Heavy Rain)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">អ្នករៀបចំរបាយការណ៍ (Engineer / Architect)</label>
+              <input id="inpAuthor" type="text" placeholder="ឧ. វិស្វករ សុខា / ស្ថាបត្យករ តារា" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button data-next-step="2" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+              បន្តទៅជំហានទី ២ &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <button data-toggle-step="2" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2.5">
+            <span id="stepIcon2" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">២</span>
+            <div>
+              <div class="font-bold text-sm text-slate-900">ជំហានទី ២៖ ទីតាំង GPS ការដ្ឋាន</div>
+              <div id="step2Summary" class="text-xs text-slate-500">មិនទាន់បានកត់ត្រាទីតាំង GPS</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <div id="stepBody2" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+            <button id="btnGetGps" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+              <span>យកទីតាំង GPS បច្ចុប្បន្ន</span>
+            </button>
+            <input id="inpGps" type="text" placeholder="ឧ. 11.5564, 104.9282 (ភ្នំពេញ)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <p id="gpsStatusMsg" class="text-xs text-slate-500"></p>
+          <div class="flex justify-end">
+            <button data-next-step="3" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+              បន្តទៅជំហានទី ៣ &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <button data-toggle-step="3" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2.5">
+            <span id="stepIcon3" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">៣</span>
+            <div>
+              <div class="font-bold text-sm text-slate-900">ជំហានទី ៣៖ បំពេញព័ត៌មានការដ្ឋាន &amp; ស្ថាបត្យកម្ម</div>
+              <div id="step3Summary" class="text-xs text-slate-500">ពលកម្ម វឌ្ឍនភាព ការត្រួតពិនិត្យស្ថាបត្យកម្ម និងសុវត្ថិភាព</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <div id="stepBody3" class="hidden px-4 pb-4 pt-2 border-t border-slate-100 space-y-5">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold uppercase tracking-wide text-slate-700">ក. កម្លាំងពលកម្មប្រចាំថ្ងៃ (Manpower)</h4>
+              <div class="flex items-center gap-2">
+                <button id="btnAddManpower" class="text-xs font-semibold text-blue-600 hover:underline">+ បន្ថែមជំនាញ</button>
+                <span id="totalManpowerBadge" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold tabular-nums">សរុប៖ 0 នាក់</span>
+              </div>
+            </div>
+            <div id="manpowerGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold uppercase tracking-wide text-slate-700">ខ. វឌ្ឍនភាពការងារការដ្ឋាន (Site Progress)</h4>
+              <button id="btnAddActivity" class="text-xs font-semibold text-blue-600 hover:underline">+ បន្ថែមការងារ</button>
+            </div>
+            <div id="activityList" class="space-y-2"></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-bold uppercase tracking-wide text-indigo-900">គ. ការត្រួតពិនិត្យផ្នែកស្ថាបត្យកម្ម (Architecture Inspection)</h4>
+              <button id="btnAddArch" class="text-xs font-semibold text-indigo-700 hover:underline shrink-0">+ បន្ថែមការងារ</button>
+            </div>
+            <div id="archChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ស្ថានភាពប្លង់ / RFI / Site Instruction</label>
+                <input id="inpRfiNote" type="text" placeholder="ឧ. RFI-04 បានអនុម័តប្លង់ពិដានជាន់ទី ២" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ចំណុចខ្វះខាតស្ថាបត្យកម្ម (Snag / NCR)</label>
+                <input id="inpSnagNote" type="text" placeholder="ឧ. ជញ្ជាំងបន្ទប់ 2B ត្រូវបូកកែតម្រូវ" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">សុវត្ថិភាពការដ្ឋាន (HSE &amp; Toolbox Talk)</label>
+              <select id="inpHse" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                <option value="ល្អប្រសើរ - បានប្រជុំ Toolbox Talk & ពាក់ PPE គ្រប់គ្នា">ល្អប្រសើរ — បានប្រជុំ Toolbox Talk &amp; ពាក់ PPE គ្រប់គ្នា</option>
+                <option value="មធ្យម - ត្រូវរំលឹកការពាក់មួក និងខ្សែក្រវាត់សុវត្ថិភាព">មធ្យម — ត្រូវរំលឹកការពាក់ PPE បន្ថែម</option>
+                <option value="មានហានិភ័យ / ឧប្បត្តិហេតុ - សូមមើលកំណត់សម្គាល់">មានហានិភ័យ / ឧប្បត្តិហេតុ</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">សម្ភារៈនាំចូលការដ្ឋាន (Materials Delivered)</label>
+              <input id="inpMaterials" type="text" placeholder="ឧ. ស៊ីម៉ងត៍ ១០០ បាវ, ដែក ២ តោន" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">បញ្ហាប្រឈម / ការពន្យារពេល (Issues)</label>
+              <textarea id="inpIssues" rows="2" placeholder="កត់ត្រាបញ្ហាដែលជួបប្រទះ..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">ផែនការការងារថ្ងៃស្អែក (Tomorrow's Plan)</label>
+              <textarea id="inpNextPlan" rows="2" placeholder="កត់ត្រាផែនការការងារសម្រាប់ថ្ងៃបន្ទាប់..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button data-next-step="4" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+              បន្តទៅជំហានទី ៤ &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <button data-toggle-step="4" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2.5">
+            <span id="stepIcon4" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">៤</span>
+            <div>
+              <div class="font-bold text-sm text-slate-900">ជំហានទី ៤៖ រូបថតការដ្ឋានប្រចាំថ្ងៃ</div>
+              <div id="step4Summary" class="text-xs text-slate-500">0 រូបថតត្រូវបានភ្ជាប់</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <div id="stepBody4" class="hidden px-4 pb-4 pt-2 border-t border-slate-100 space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>ជ្រើសរើស ឬថតរូបភាព</span>
+              <input id="inpPhotoUpload" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <button id="btnAddSamplePhoto" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+              <i data-lucide="image-plus" class="w-4 h-4"></i>
+              <span>បន្ថែមរូបថតគំរូ</span>
+            </button>
+          </div>
+          <div id="photoGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          <div class="flex justify-end">
+            <button data-next-step="5" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+              បន្តទៅជំហានទី ៥ &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 5 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <button data-toggle-step="5" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2.5">
+            <span id="stepIcon5" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">៥</span>
+            <div>
+              <div class="font-bold text-sm text-slate-900">ជំហានទី ៥៖ ពិនិត្យ រួចបង្កើត PDF / ផ្ញើរបាយការណ៍</div>
+              <div class="text-xs text-slate-500">ពិនិត្យផ្ទៀងផ្ទាត់មុនពេលបង្កើត PDF, Excel ឬផ្ញើទៅប្រធានពិនិត្យ</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <div id="stepBody5" class="hidden px-4 pb-4 pt-2 border-t border-slate-100 space-y-4">
+          <div id="reviewPreviewBox" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button id="btnExportPdf" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span>បង្កើត PDF / បោះពុម្ព</span>
+            </button>
+            <button id="btnExportCsv" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>ទាញយក Excel (CSV)</span>
+            </button>
+            <button id="btnCopyTelegram" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>ចម្លងផ្ញើ Telegram</span>
+            </button>
+            <button id="btnSubmitReport" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+              <i data-lucide="check-check" class="w-4 h-4"></i>
+              <span>ផ្ញើទៅប្រធានពិនិត្យ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SITE MANAGEMENT -->
+    <section id="viewSites" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-slate-900">បញ្ជីការដ្ឋាន និងគម្រោងស្ថាបត្យកម្ម</h2>
+          <button id="btnBackFromSites" class="text-xs font-semibold text-blue-600 hover:underline">&larr; ត្រឡប់ក្រោយ</button>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 mb-4">
+          <input id="inpNewSiteName" type="text" placeholder="ឈ្មោះគម្រោងថ្មី (ឧ. គម្រោងវីឡាទំនើប សែនសុខ)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="inpNewSiteLoc" type="text" placeholder="ទីតាំង (ឧ. ភ្នំពេញ)" class="sm:w-44 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <button id="btnAddSite" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+            + បន្ថែមការដ្ឋាន
+          </button>
+        </div>
+        <div id="siteListContainer" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: REPORT HISTORY & APPROVAL -->
+    <section id="viewHistory" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">ប្រវត្តិរបាយការណ៍ និងការអនុម័ត</h2>
+            <p class="text-xs text-slate-500">ពិនិត្យ អនុម័ត ឬទាញយក PDF របាយការណ៍ដែលបានផ្ញើ</p>
+          </div>
+          <button id="btnBackFromHistory" class="text-xs font-semibold text-blue-600 hover:underline">&larr; ត្រឡប់ក្រោយ</button>
+        </div>
+        <div id="historyListContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Mobile Tab Bar -->
+  <nav class="no-print fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5">
+    <div class="max-w-5xl mx-auto grid grid-cols-4 gap-1">
+      <button data-nav="home" class="bottom-nav-btn flex flex-col items-center py-1 rounded-lg text-blue-600 font-semibold">
+        <i data-lucide="home" class="w-4 h-4"></i>
+        <span class="text-[11px] mt-0.5">ទំព័រដើម</span>
+      </button>
+      <button data-nav="report" class="bottom-nav-btn flex flex-col items-center py-1 rounded-lg text-slate-500">
+        <i data-lucide="file-plus" class="w-4 h-4"></i>
+        <span class="text-[11px] mt-0.5">របាយការណ៍</span>
+      </button>
+      <button data-nav="sites" class="bottom-nav-btn flex flex-col items-center py-1 rounded-lg text-slate-500">
+        <i data-lucide="building-2" class="w-4 h-4"></i>
+        <span class="text-[11px] mt-0.5">ការដ្ឋាន</span>
+      </button>
+      <button data-nav="history" class="bottom-nav-btn flex flex-col items-center py-1 rounded-lg text-slate-500">
+        <i data-lucide="history" class="w-4 h-4"></i>
+        <span class="text-[11px] mt-0.5">ប្រវត្តិ</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Printable A4 Report Container -->
+  <div id="printContainer" class="print-only p-6 text-slate-900"></div>
+
+  <!-- In-page Toast Notification -->
+  <div id="toast" class="no-print fixed top-16 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg transition"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'daily_site_report_kh_v1';
+
+      const TRADES = [
+        { id: 'eng', label: 'វិស្វករការដ្ឋាន (Site Eng.)' },
+        { id: 'arch', label: 'ស្ថាបត្យករ (Site Arch.)' },
+        { id: 'foreman', label: 'មេការ (Foreman)' },
+        { id: 'mason', label: 'ជាងកំបោរ/បូក (Mason)' },
+        { id: 'carpenter', label: 'ជាងឈើ/ពុម្ព (Carpenter)' },
+        { id: 'steel', label: 'ជាងដែក (Steel Fixer)' },
+        { id: 'mep', label: 'ជាងភ្លើង-ទឹក (MEP)' },
+        { id: 'finish', label: 'ជាងការ៉ូ/លាបថ្នាំ (Finish)' },
+        { id: 'labor', label: 'កម្មករទូទៅ (Labor)' }
+      ];
+
+      const ARCH_ITEMS = [
+        { id: 'masonry', label: 'ការងាររៀបឥដ្ឋ & ជញ្ជាំងខណ្ឌ' },
+        { id: 'plaster', label: 'ការងារបូក & ភាពត្រង់ជញ្ជាំង' },
+        { id: 'ceiling', label: 'ការងារពិដាន & គ្រោងដែក' },
+        { id: 'tiling', label: 'ការងារការ៉ូ កម្រាល & ការពារជ្រាប' },
+        { id: 'doors', label: 'ទ្វារ បង្អួច & កញ្ចក់' },
+        { id: 'facade', label: 'ថ្នាំលាប & ផ្នែកខាងក្រៅអគារ' }
+      ];
+
+      function defaultDraft() {
+        const today = new Date().toISOString().slice(0, 10);
+        const manpowerList = TRADES.map(t => ({
+          id: t.id,
+          label: t.label,
+          count: t.id === 'eng' || t.id === 'arch' ? 1 : (t.id === 'mason' ? 6 : 2)
+        }));
+        const archList = ARCH_ITEMS.map(a => ({ id: a.id, label: a.label, status: 'Pass' }));
+        return {
+          id: 'DSR-' + today.replace(/-/g, '').slice(2) + '-01',
+          siteName: 'គម្រោងអគារពាណិជ្ជកម្ម ទួលគោក (TK Tower)',
+          date: today,
+          weather: 'ស្រឡះល្អ / Sunny',
+          author: 'វិស្វករ សុខា',
+          gps: '11.5706, 104.8955 (± 15m)',
+          manpowerList: manpowerList,
+          activities: [
+            { zone: 'ជាន់ទី ២ (Level 2)', desc: 'រៀបឥដ្ឋជញ្ជាំងខណ្ឌ និងបូកសម្អាត', planned: 80, actual: 85, status: 'On Track' },
+            { zone: 'ជាន់ទី ៣ (Level 3)', desc: 'ចងដែកប្លង់សេ និងរៀបពុម្ពធ្នឹម', planned: 60, actual: 60, status: 'On Track' }
+          ],
+          archList: archList,
+          rfiNote: 'RFI-08: បានអនុម័តគំរូការ៉ូ និងពណ៌ថ្នាំលាបជាន់ទី ១',
+          snagNote: 'ជញ្ជាំងបន្ទប់ 2A ត្រូវកែតម្រូវជ្រុងមុនពេលលាបថ្នាំ',
+          hse: 'ល្អប្រសើរ - បានប្រជុំ Toolbox Talk & ពាក់ PPE គ្រប់គ្នា',
+          materials: 'ស៊ីម៉ងត៍ ១២០ បាវ, ឥដ្ឋប្រហោង ៥,០០០ ដុំ',
+          issues: 'រង់ចាំការបញ្ជាក់ប្លង់ភ្លើងពិដាននៅ Zone B',
+          nextPlan: 'បន្តបូកជញ្ជាំងជាន់ទី ២ និងចាក់បេតុងធ្នឹមជាន់ទី ៣',
+          photos: []
+        };
+      }
+
+      const defaultSites = [
+        { id: 's1', name: 'គម្រោងអគារពាណិជ្ជកម្ម ទួលគោក (TK Tower)', location: 'ទួលគោក, ភ្នំពេញ' },
+        { id: 's2', name: 'គម្រោងវីឡាទំនើប ចំការមន', location: 'ចំការមន, ភ្នំពេញ' },
+        { id: 's3', name: 'គម្រោងកែលម្អហាងកាហ្វេ និងស្ថាបត្យកម្ម BKK1', location: 'បឹងកេងកង ១, ភ្នំពេញ' }
+      ];
+
+      const defaultHistory = [
+        {
+          id: 'DSR-261214-01',
+          siteName: 'គម្រោងអគារពាណិជ្ជកម្ម ទួលគោក (TK Tower)',
+          date: '2026-12-14',
+          weather: 'ស្រឡះល្អ / Sunny',
+          author: 'វិស្វករ សុខា',
+          gps: '11.5706, 104.8955 (± 18m)',
+          totalWorkers: 24,
+          status: 'Approved',
+          summary: 'រៀបឥដ្ឋជាន់ទី ២ សម្រេច 75% និងត្រួតពិនិត្យគំរូកញ្ចក់'
+        },
+        {
+          id: 'DSR-261213-02',
+          siteName: 'គម្រោងវីឡាទំនើប ចំការមន',
+          date: '2026-12-13',
+          weather: 'មានពពក / Cloudy',
+          author: 'ស្ថាបត្យករ តារា',
+          gps: '11.5449, 104.9225 (± 12m)',
+          totalWorkers: 18,
+          status: 'Pending',
+          summary: 'ដំឡើងគ្រោងពិដាន និងផ្ទៀងផ្ទាត់ប្លង់ Shop Drawing'
+        }
+      ];
+
+      let state = {
+        view: 'home',
+        openStep: 1,
+        sites: defaultSites,
+        history: defaultHistory,
+        draft: defaultDraft(),
+        hasSavedDraft: false
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.sites) state.sites = parsed.sites;
+            if (parsed.history) state.history = parsed.history;
+            if (parsed.draft) {
+              state.draft = Object.assign(defaultDraft(), parsed.draft);
+              if (!Array.isArray(state.draft.manpowerList) && parsed.draft.manpower) {
+                state.draft.manpowerList = TRADES.map(t => ({
+                  id: t.id,
+                  label: t.label,
+                  count: parsed.draft.manpower[t.id] || 0
+                }));
+              }
+              if (!Array.isArray(state.draft.archList) && parsed.draft.archChecks) {
+                state.draft.archList = ARCH_ITEMS.map(a => ({
+                  id: a.id,
+                  label: a.label,
+                  status: parsed.draft.archChecks[a.id] || 'Pass'
+                }));
+              }
+              state.hasSavedDraft = true;
+            }
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            sites: state.sites,
+            history: state.history,
+            draft: state.draft
+          }));
+          state.hasSavedDraft = true;
+          const badge = document.getElementById('autosaveText');
+          if (badge) {
+            const now = new Date();
+            badge.textContent = 'រក្សាទុក ' + now.toTimeString().slice(0, 5);
+          }
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+      }
+
+      function getTotalManpower(list) {
+        if (Array.isArray(list)) {
+          return list.reduce((acc, item) => acc + (parseInt(item.count, 10) || 0), 0);
+        }
+        return Object.values(list || {}).reduce((acc, v) => acc + (parseInt(v, 10) || 0), 0);
+      }
+
+      function switchView(viewName) {
+        state.view = viewName;
+        ['home', 'report', 'sites', 'history'].forEach(v => {
+          const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
+          if (el) el.classList.toggle('hidden', v !== viewName);
+        });
+        document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
+          const active = btn.getAttribute('data-nav') === viewName;
+          btn.classList.toggle('text-blue-600', active);
+          btn.classList.toggle('font-semibold', active);
+          btn.classList.toggle('text-slate-500', !active);
+        });
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function setOpenStep(stepNum) {
+        state.openStep = stepNum;
+        for (let i = 1; i <= 5; i++) {
+          const body = document.getElementById('stepBody' + i);
+          const icon = document.getElementById('stepIcon' + i);
+          if (body) body.classList.toggle('hidden', i !== stepNum);
+          if (icon) {
+            icon.className = i === stepNum
+              ? 'w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center'
+              : 'w-7 h-7 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center';
+          }
+        }
+        document.querySelectorAll('.step-pill').forEach(pill => {
+          const s = parseInt(pill.getAttribute('data-jump-step'), 10);
+          pill.className = s === stepNum
+            ? 'step-pill py-1.5 px-1 rounded-lg text-[11px] font-semibold text-center transition bg-blue-600 text-white'
+            : 'step-pill py-1.5 px-1 rounded-lg text-[11px] font-semibold text-center transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        if (stepNum === 5) renderReviewPreview();
+      }
+
+      function renderHome() {
+        document.getElementById('homeSiteCount').textContent = state.sites.length;
+        document.getElementById('homeReportCount').textContent = state.history.length;
+        document.getElementById('btnResumeDraft').classList.toggle('hidden', !state.hasSavedDraft);
+
+        const totalMp = getTotalManpower(state.draft.manpowerList);
+        const archArr = state.draft.archList || [];
+        const passCount = archArr.filter(a => a.status === 'Pass').length;
+        document.getElementById('kpiManpower').textContent = totalMp + ' នាក់';
+        document.getElementById('kpiArchPass').textContent = passCount + ' / ' + archArr.length + ' Pass';
+        document.getElementById('kpiPhotos').textContent = (state.draft.photos || []).length + ' សន្លឹក';
+        document.getElementById('kpiSnags').textContent = state.draft.snagNote && state.draft.snagNote.trim() ? '1 ករណី' : '0 ករណី';
+
+        const recentBox = document.getElementById('homeRecentList');
+        recentBox.innerHTML = state.history.slice(0, 3).map(r => {
+          const badge = r.status === 'Approved'
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">បានអនុម័ត</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700">រង់ចាំពិនិត្យ</span>';
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-blue-700 tabular-nums">${r.id}</span>
+                  ${badge}
+                </div>
+                <div class="text-xs font-semibold text-slate-800 mt-0.5">${r.siteName}</div>
+                <div class="text-[11px] text-slate-500">${r.date} • ${r.author} • ${r.totalWorkers} នាក់</div>
+              </div>
+              <button data-open-history="1" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                ពិនិត្យមើល
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderChart() {
+        const ctx = document.getElementById('baselineChart');
+        if (!ctx || typeof Chart === 'undefined') return;
+        if (window.__baselineChartInstance) {
+          window.__baselineChartInstance.destroy();
+        }
+        window.__baselineChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ['សប្តាហ៍ ១', 'សប្តាហ៍ ២', 'សប្តាហ៍ ៣', 'សប្តាហ៍ ៤', 'សប្តាហ៍ ៥', 'សប្តាហ៍ ៦'],
+            datasets: [
+              {
+                label: 'ផែនការ (Baseline %)',
+                data: [15, 30, 48, 62, 78, 92],
+                borderColor: '#94a3b8',
+                borderDash: [5, 5],
+                tension: 0.3,
+                fill: false
+              },
+              {
+                label: 'លទ្ធផលជាក់ស្តែង (Actual %)',
+                data: [16, 32, 50, 65, 80, 94],
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                tension: 0.3,
+                fill: true
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+            },
+            scales: {
+              y: { min: 0, max: 100, ticks: { callback: v => v + '%' } }
+            }
+          }
+        });
+      }
+
+      function renderReportForm() {
+        const d = state.draft;
+        document.getElementById('reportIdBadge').textContent = d.id;
+
+        const siteSel = document.getElementById('inpSite');
+        siteSel.innerHTML = state.sites.map(s =>
+          `<option value="${s.name}" ${s.name === d.siteName ? 'selected' : ''}>${s.name}</option>`
+        ).join('');
+
+        document.getElementById('inpDate').value = d.date;
+        document.getElementById('inpWeather').value = d.weather;
+        document.getElementById('inpAuthor').value = d.author;
+        document.getElementById('inpGps').value = d.gps;
+        document.getElementById('inpRfiNote').value = d.rfiNote;
+        document.getElementById('inpSnagNote').value = d.snagNote;
+        document.getElementById('inpHse').value = d.hse;
+        document.getElementById('inpMaterials').value = d.materials;
+        document.getElementById('inpIssues').value = d.issues;
+        document.getElementById('inpNextPlan').value = d.nextPlan;
+
+        document.getElementById('step1Summary').textContent = `${d.siteName} • ${d.date}`;
+        document.getElementById('step2Summary').textContent = d.gps ? `ទីតាំង៖ ${d.gps}` : 'មិនទាន់បានកត់ត្រាទីតាំង GPS';
+
+        const mpGrid = document.getElementById('manpowerGrid');
+        mpGrid.innerHTML = (d.manpowerList || []).map((t, idx) => `
+          <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-1.5">
+            <input data-mp-label="${idx}" type="text" value="${String(t.label).replace(/"/g, '&quot;')}" class="min-w-0 flex-1 bg-transparent border border-transparent hover:border-slate-300 focus:bg-white focus:border-blue-500 rounded-lg px-1.5 py-1 text-xs font-medium text-slate-700 outline-none" title="ចុចដើម្បីកែឈ្មោះ" />
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-mp-dec="${idx}" class="w-6 h-6 rounded-md bg-white border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-100">-</button>
+              <span class="w-5 text-center text-xs font-bold tabular-nums">${t.count || 0}</span>
+              <button data-mp-inc="${idx}" class="w-6 h-6 rounded-md bg-white border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-100">+</button>
+              <button data-mp-del="${idx}" class="w-6 h-6 rounded-md text-rose-500 hover:bg-rose-50 font-bold text-xs flex items-center justify-center" title="លុប">×</button>
+            </div>
+          </div>
+        `).join('');
+        document.getElementById('totalManpowerBadge').textContent = 'សរុប៖ ' + getTotalManpower(d.manpowerList) + ' នាក់';
+
+        const actList = document.getElementById('activityList');
+        actList.innerHTML = (d.activities || []).map((a, idx) => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <input data-act-field="zone" data-act-idx="${idx}" type="text" value="${a.zone}" placeholder="តំបន់ / ជាន់" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            <input data-act-field="desc" data-act-idx="${idx}" type="text" value="${a.desc}" placeholder="បរិយាយការងារ" class="sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            <div class="sm:col-span-3 flex items-center gap-1.5">
+              <input data-act-field="planned" data-act-idx="${idx}" type="number" min="0" max="100" value="${a.planned}" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center" title="Planned %" />
+              <span class="text-[11px] text-slate-400">/</span>
+              <input data-act-field="actual" data-act-idx="${idx}" type="number" min="0" max="100" value="${a.actual}" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-bold text-blue-700" title="Actual %" />
+              <span class="text-[11px] text-slate-500">%</span>
+            </div>
+            <button data-act-del="${idx}" class="sm:col-span-1 text-xs text-rose-600 hover:underline font-semibold text-right">លុប</button>
+          </div>
+        `).join('');
+
+        const archBox = document.getElementById('archChecklist');
+        archBox.innerHTML = (d.archList || []).map((item, idx) => {
+          const val = item.status || 'Pass';
+          return `
+            <div class="p-2 rounded-xl bg-white border border-indigo-100 flex items-center justify-between gap-1.5">
+              <input data-arch-label="${idx}" type="text" value="${String(item.label).replace(/"/g, '&quot;')}" class="min-w-0 flex-1 bg-transparent border border-transparent hover:border-slate-300 focus:bg-white focus:border-indigo-500 rounded-lg px-1.5 py-1 text-xs font-medium text-slate-800 outline-none" title="ចុចដើម្បីកែឈ្មោះ" />
+              <div class="flex items-center gap-1 shrink-0">
+                <select data-arch-idx="${idx}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold ${val === 'Pass' ? 'text-emerald-700 bg-emerald-50' : (val === 'Fix' ? 'text-rose-700 bg-rose-50' : 'text-slate-600 bg-slate-50')}">
+                  <option value="Pass" ${val === 'Pass' ? 'selected' : ''}>Pass</option>
+                  <option value="Fix" ${val === 'Fix' ? 'selected' : ''}>Fix</option>
+                  <option value="N/A" ${val === 'N/A' ? 'selected' : ''}>N/A</option>
+                </select>
+                <button data-arch-del="${idx}" class="w-6 h-6 rounded-md text-rose-500 hover:bg-rose-50 font-bold text-xs flex items-center justify-center" title="លុប">×</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        renderPhotos();
+      }
+
+      function renderPhotos() {
+        const photos = state.draft.photos || [];
+        document.getElementById('step4Summary').textContent = photos.length + ' រូបថតត្រូវបានភ្ជាប់';
+        const grid = document.getElementById('photoGrid');
+        if (!photos.length) {
+          grid.innerHTML = '<div class="col-span-full p-6 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">មិនទាន់មានរូបថតទេ។ ចុចប៊ូតុងខាងលើដើម្បីជ្រើសរើស ឬបន្ថែមរូបថតគំរូ។</div>';
+          return;
+        }
+        grid.innerHTML = photos.map((p, idx) => `
+          <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="${p.dataUrl}" alt="Site Photo ${idx + 1}" class="w-full h-40 object-cover" />
+            <div class="p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">រូបថតទី ${idx + 1} • ${p.time}</span>
+                <button data-photo-del="${idx}" class="text-xs font-semibold text-rose-600 hover:underline">លុប</button>
+              </div>
+              <input data-photo-cap="${idx}" type="text" value="${p.caption}" placeholder="បរិយាយរូបថត / ទីតាំង..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderReviewPreview() {
+        const d = state.draft;
+        const totalMp = getTotalManpower(d.manpowerList);
+        const archArr = d.archList || [];
+        const archPass = archArr.filter(a => a.status === 'Pass').length;
+        document.getElementById('reviewPreviewBox').innerHTML = `
+          <div class="font-bold text-sm text-slate-900">${d.id} — ${d.siteName}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-700 pt-1">
+            <div><span class="font-semibold">កាលបរិច្ឆេទ៖</span> ${d.date}</div>
+            <div><span class="font-semibold">អាកាសធាតុ៖</span> ${d.weather}</div>
+            <div><span class="font-semibold">អ្នករៀបចំ៖</span> ${d.author}</div>
+            <div><span class="font-semibold">ទីតាំង GPS៖</span> ${d.gps || 'មិនមាន'}</div>
+            <div><span class="font-semibold">កម្លាំងពលកម្ម៖</span> ${totalMp} នាក់</div>
+            <div><span class="font-semibold">ស្ថាបត្យកម្ម៖</span> ${archPass}/${archArr.length} Pass</div>
+            <div><span class="font-semibold">សម្ភារៈនាំចូល៖</span> ${d.materials || '-'}</div>
+            <div><span class="font-semibold">រូបថតភ្ជាប់៖</span> ${(d.photos || []).length} សន្លឹក</div>
+          </div>
+          <div class="pt-1 border-t border-slate-200"><span class="font-semibold">ប្លង់/RFI៖</span> ${d.rfiNote || '-'}</div>
+          <div><span class="font-semibold">ចំណុចខ្វះខាត (Snag)៖</span> ${d.snagNote || '-'}</div>
+          <div><span class="font-semibold">ផែនការថ្ងៃស្អែក៖</span> ${d.nextPlan || '-'}</div>
+        `;
+      }
+
+      function renderSites() {
+        const box = document.getElementById('siteListContainer');
+        box.innerHTML = state.sites.map(s => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-sm text-slate-900">${s.name}</div>
+              <div class="text-xs text-slate-500">${s.location}</div>
+            </div>
+            <button data-select-site="${s.name}" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition">
+              ប្រើការដ្ឋាននេះ
+            </button>
+          </div>
+        `).join('');
+      }
+
+      function renderHistory() {
+        const box = document.getElementById('historyListContainer');
+        box.innerHTML = state.history.map((r, idx) => {
+          const isApproved = r.status === 'Approved';
+          const badge = isApproved
+            ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">បានអនុម័ត (Approved)</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">រង់ចាំពិនិត្យ (Pending)</span>';
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm text-blue-700 tabular-nums">${r.id}</span>
+                  ${badge}
+                </div>
+                <span class="text-xs text-slate-500">${r.date}</span>
+              </div>
+              <div class="font-semibold text-sm text-slate-900">${r.siteName}</div>
+              <div class="text-xs text-slate-600">${r.summary || ''}</div>
+              <div class="text-[11px] text-slate-500">អ្នករៀបចំ៖ ${r.author} • ពលកម្ម៖ ${r.totalWorkers} នាក់ • GPS: ${r.gps}</div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                ${!isApproved ? `<button data-approve-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">អនុម័តរបាយការណ៍</button>` : ''}
+                <button data-print-history="${idx}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition">បោះពុម្ព / PDF</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderHome();
+        renderChart();
+        renderReportForm();
+        renderSites();
+        renderHistory();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      function buildPrintDocument(d) {
+        const mpRows = (d.manpowerList || []).map(t => `<tr><td style="border:1px solid #cbd5e1;padding:6px;">${t.label}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${t.count || 0}</td></tr>`).join('');
+        const actRows = (d.activities || []).map(a => `<tr><td style="border:1px solid #cbd5e1;padding:6px;">${a.zone}</td><td style="border:1px solid #cbd5e1;padding:6px;">${a.desc}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${a.planned}%</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${a.actual}%</td></tr>`).join('');
+        const archRows = (d.archList || []).map(item => `<tr><td style="border:1px solid #cbd5e1;padding:6px;">${item.label}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:bold;">${item.status || 'Pass'}</td></tr>`).join('');
+        const photoHtml = (d.photos || []).map((p, i) => `
+          <div style="border:1px solid #cbd5e1;padding:8px;border-radius:8px;break-inside:avoid;">
+            <img src="${p.dataUrl}" style="width:100%;height:160px;object-fit:cover;border-radius:4px;" />
+            <div style="font-size:11px;margin-top:4px;"><b>រូបទី ${i + 1}:</b> ${p.caption} (${p.time})</div>
+          </div>
+        `).join('');
+
+        document.getElementById('printContainer').innerHTML = `
+          <div style="border-bottom:2px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;">
+            <div>
+              <h1 style="font-size:20px;font-weight:bold;color:#1e3a8a;margin:0;">DAILY SITE REPORT — របាយការណ៍ការដ្ឋានប្រចាំថ្ងៃ</h1>
+              <div style="font-size:12px;color:#475569;">Construction Site &amp; Architectural Supervision</div>
+            </div>
+            <div style="font-size:12px;font-weight:bold;">${d.id}</div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;">
+            <tr><td style="border:1px solid #cbd5e1;padding:6px;width:25%;"><b>គម្រោង៖</b></td><td style="border:1px solid #cbd5e1;padding:6px;">${d.siteName}</td><td style="border:1px solid #cbd5e1;padding:6px;width:20%;"><b>កាលបរិច្ឆេទ៖</b></td><td style="border:1px solid #cbd5e1;padding:6px;">${d.date}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:6px;"><b>អ្នករៀបចំ៖</b></td><td style="border:1px solid #cbd5e1;padding:6px;">${d.author}</td><td style="border:1px solid #cbd5e1;padding:6px;"><b>អាកាសធាតុ៖</b></td><td style="border:1px solid #cbd5e1;padding:6px;">${d.weather}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:6px;"><b>ទីតាំង GPS៖</b></td><td colspan="3" style="border:1px solid #cbd5e1;padding:6px;">${d.gps}</td></tr>
+          </table>
+          <h3 style="font-size:13px;font-weight:bold;margin:10px 0 6px;">១. កម្លាំងពលកម្ម (សរុប៖ ${getTotalManpower(d.manpowerList)} នាក់)</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">${mpRows}</table>
+          <h3 style="font-size:13px;font-weight:bold;margin:10px 0 6px;">២. វឌ្ឍនភាពការងារការដ្ឋាន</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">
+            <tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">តំបន់/ជាន់</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">បរិយាយការងារ</th><th style="border:1px solid #cbd5e1;padding:6px;">ផែនការ</th><th style="border:1px solid #cbd5e1;padding:6px;">សម្រេច</th></tr>
+            ${actRows}
+          </table>
+          <h3 style="font-size:13px;font-weight:bold;margin:10px 0 6px;">៣. ការត្រួតពិនិត្យផ្នែកស្ថាបត្យកម្ម (Architecture)</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px;">${archRows}</table>
+          <div style="font-size:11px;margin-bottom:12px;">
+            <div><b>ប្លង់ / RFI / SI៖</b> ${d.rfiNote || '-'}</div>
+            <div><b>ចំណុចខ្វះខាត (Snag / NCR)៖</b> ${d.snagNote || '-'}</div>
+            <div><b>សុវត្ថិភាព (HSE)៖</b> ${d.hse}</div>
+            <div><b>សម្ភារៈនាំចូល៖</b> ${d.materials || '-'}</div>
+            <div><b>បញ្ហាប្រឈម៖</b> ${d.issues || '-'}</div>
+            <div><b>ផែនការថ្ងៃស្អែក៖</b> ${d.nextPlan || '-'}</div>
+          </div>
+          ${photoHtml ? `<h3 style="font-size:13px;font-weight:bold;margin:10px 0 6px;">៤. រូបថតការដ្ឋាន</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${photoHtml}</div>` : ''}
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:28px;font-size:11px;text-align:center;">
+            <div style="border-top:1px solid #94a3b8;padding-top:6px;">រៀបចំដោយ (Site Eng/Arch)</div>
+            <div style="border-top:1px solid #94a3b8;padding-top:6px;">ត្រួតពិនិត្យដោយ (Project Arch)</div>
+            <div style="border-top:1px solid #94a3b8;padding-top:6px;">អនុម័តដោយ (Project Manager)</div>
+          </div>
+        `;
+      }
+
+      function createSamplePhotoDataUrl(label) {
+        const c = document.createElement('canvas');
+        c.width = 640;
+        c.height = 420;
+        const g = c.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 640, 420);
+        grad.addColorStop(0, '#1e3a8a');
+        grad.addColorStop(1, '#0f766e');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 640, 420);
+        g.fillStyle = 'rgba(255,255,255,0.15)';
+        g.fillRect(40, 60, 560, 260);
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 26px sans-serif';
+        g.fillText('Site & Architecture Photo', 160, 185);
+        g.font = '18px sans-serif';
+        g.fillText(label, 210, 225);
+        return c.toDataURL('image/png');
+      }
+
+      function bindEvents() {
+        document.getElementById('navHomeBtn').addEventListener('click', () => switchView('home'));
+        document.getElementById('btnNewReport').addEventListener('click', () => {
+          state.draft = defaultDraft();
+          saveState();
+          setOpenStep(1);
+          switchView('report');
+          showToast('បានបង្កើតទម្រង់របាយការណ៍ថ្មី');
+        });
+        document.getElementById('btnResumeDraft').addEventListener('click', () => switchView('report'));
+        document.getElementById('btnHomeQuickContinue').addEventListener('click', () => switchView('report'));
+        document.getElementById('cardGoReport').addEventListener('click', () => switchView('report'));
+        document.getElementById('cardGoSites').addEventListener('click', () => switchView('sites'));
+        document.getElementById('cardGoHistory').addEventListener('click', () => switchView('history'));
+        document.getElementById('cardGoSchedule').addEventListener('click', () => {
+          document.getElementById('baselineChart').scrollIntoView({ behavior: 'smooth' });
+        });
+        document.getElementById('btnViewAllHistory').addEventListener('click', () => switchView('history'));
+        document.getElementById('btnBackFromSites').addEventListener('click', () => switchView('home'));
+        document.getElementById('btnBackFromHistory').addEventListener('click', () => switchView('home'));
+
+        document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchView(btn.getAttribute('data-nav')));
+        });
+
+        document.querySelectorAll('[data-toggle-step]').forEach(btn => {
+          btn.addEventListener('click', () => setOpenStep(parseInt(btn.getAttribute('data-toggle-step'), 10)));
+        });
+        document.querySelectorAll('[data-jump-step]').forEach(btn => {
+          btn.addEventListener('click', () => setOpenStep(parseInt(btn.getAttribute('data-jump-step'), 10)));
+        });
+        document.querySelectorAll('[data-next-step]').forEach(btn => {
+          btn.addEventListener('click', () => setOpenStep(parseInt(btn.getAttribute('data-next-step'), 10)));
+        });
+
+        const bindInput = (id, key) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('input', () => {
+            state.draft[key] = el.value;
+            saveState();
+            if (key === 'siteName' || key === 'date') {
+              document.getElementById('step1Summary').textContent = `${state.draft.siteName} • ${state.draft.date}`;
+            }
+            if (key === 'gps') {
+              document.getElementById('step2Summary').textContent = state.draft.gps ? `ទីតាំង៖ ${state.draft.gps}` : 'មិនទាន់បានកត់ត្រាទីតាំង GPS';
+            }
+          });
+        };
+        bindInput('inpSite', 'siteName');
+        bindInput('inpDate', 'date');
+        bindInput('inpWeather', 'weather');
+        bindInput('inpAuthor', 'author');
+        bindInput('inpGps', 'gps');
+        bindInput('inpRfiNote', 'rfiNote');
+        bindInput('inpSnagNote', 'snagNote');
+        bindInput('inpHse', 'hse');
+        bindInput('inpMaterials', 'materials');
+        bindInput('inpIssues', 'issues');
+        bindInput('inpNextPlan', 'nextPlan');
+
+        document.getElementById('btnResetDraft').addEventListener('click', () => {
+          state.draft = defaultDraft();
+          saveState();
+          renderReportForm();
+          setOpenStep(1);
+          showToast('បានសម្អាតទម្រង់រួចរាល់');
+        });
+
+        document.getElementById('btnGetGps').addEventListener('click', () => {
+          const msg = document.getElementById('gpsStatusMsg');
+          if (!navigator.geolocation) {
+            msg.textContent = 'កម្មវិធីរុករកមិនគាំទ្រ GPS ទេ — សូមវាយបញ្ចូលដោយដៃ។';
+            return;
+          }
+          msg.textContent = 'កំពុងស្វែងរកទីតាំង GPS...';
+          navigator.geolocation.getCurrentPosition(
+            pos => {
+              const coords = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)} (± ${Math.round(pos.coords.accuracy)}m)`;
+              state.draft.gps = coords;
+              document.getElementById('inpGps').value = coords;
+              document.getElementById('step2Summary').textContent = 'ទីតាំង៖ ' + coords;
+              msg.textContent = 'ទទួលបានទីតាំង GPS ជោគជ័យ!';
+              saveState();
+              showToast('បានកត់ត្រាទីតាំង GPS');
+            },
+            () => {
+              msg.textContent = 'មិនអាចទាញយក GPS ដោយស្វ័យប្រវត្តិបានទេ — អ្នកអាចកែសម្រួលទីតាំងដោយដៃ។';
+            },
+            { timeout: 6000 }
+          );
+        });
+
+        document.addEventListener('click', e => {
+          const inc = e.target.closest('[data-mp-inc]');
+          if (inc) {
+            const idx = parseInt(inc.getAttribute('data-mp-inc'), 10);
+            state.draft.manpowerList[idx].count = (state.draft.manpowerList[idx].count || 0) + 1;
+            saveState();
+            renderReportForm();
+            renderHome();
+            return;
+          }
+          const dec = e.target.closest('[data-mp-dec]');
+          if (dec) {
+            const idx = parseInt(dec.getAttribute('data-mp-dec'), 10);
+            state.draft.manpowerList[idx].count = Math.max(0, (state.draft.manpowerList[idx].count || 0) - 1);
+            saveState();
+            renderReportForm();
+            renderHome();
+            return;
+          }
+          const mpDel = e.target.closest('[data-mp-del]');
+          if (mpDel) {
+            const idx = parseInt(mpDel.getAttribute('data-mp-del'), 10);
+            state.draft.manpowerList.splice(idx, 1);
+            saveState();
+            renderReportForm();
+            renderHome();
+            return;
+          }
+          const archDel = e.target.closest('[data-arch-del]');
+          if (archDel) {
+            const idx = parseInt(archDel.getAttribute('data-arch-del'), 10);
+            state.draft.archList.splice(idx, 1);
+            saveState();
+            renderReportForm();
+            renderHome();
+            return;
+          }
+          const actDel = e.target.closest('[data-act-del]');
+          if (actDel) {
+            const idx = parseInt(actDel.getAttribute('data-act-del'), 10);
+            state.draft.activities.splice(idx, 1);
+            saveState();
+            renderReportForm();
+            return;
+          }
+          const photoDel = e.target.closest('[data-photo-del]');
+          if (photoDel) {
+            const idx = parseInt(photoDel.getAttribute('data-photo-del'), 10);
+            state.draft.photos.splice(idx, 1);
+            saveState();
+            renderPhotos();
+            return;
+          }
+          const selSite = e.target.closest('[data-select-site]');
+          if (selSite) {
+            state.draft.siteName = selSite.getAttribute('data-select-site');
+            saveState();
+            switchView('report');
+            showToast('បានជ្រើសរើសការដ្ឋាន៖ ' + state.draft.siteName);
+            return;
+          }
+          const appIdx = e.target.closest('[data-approve-idx]');
+          if (appIdx) {
+            const idx = parseInt(appIdx.getAttribute('data-approve-idx'), 10);
+            state.history[idx].status = 'Approved';
+            saveState();
+            renderAll();
+            showToast('បានអនុម័តរបាយការណ៍ ' + state.history[idx].id);
+            return;
+          }
+          const openHist = e.target.closest('[data-open-history]');
+          if (openHist) {
+            switchView('history');
+            return;
+          }
+          const printHist = e.target.closest('[data-print-history]');
+          if (printHist) {
+            triggerPrintWithImages(state.draft);
+          }
+        });
+
+        document.addEventListener('input', e => {
+          const archLabelIdx = e.target.getAttribute('data-arch-label');
+          if (archLabelIdx !== null) {
+            state.draft.archList[parseInt(archLabelIdx, 10)].label = e.target.value;
+            saveState();
+            return;
+          }
+          const mpLabelIdx = e.target.getAttribute('data-mp-label');
+          if (mpLabelIdx !== null) {
+            state.draft.manpowerList[parseInt(mpLabelIdx, 10)].label = e.target.value;
+            saveState();
+            return;
+          }
+          const actField = e.target.getAttribute('data-act-field');
+          if (actField) {
+            const idx = parseInt(e.target.getAttribute('data-act-idx'), 10);
+            const val = (actField === 'planned' || actField === 'actual') ? (parseInt(e.target.value, 10) || 0) : e.target.value;
+            state.draft.activities[idx][actField] = val;
+            saveState();
+          }
+          const photoCap = e.target.getAttribute('data-photo-cap');
+          if (photoCap !== null) {
+            state.draft.photos[parseInt(photoCap, 10)].caption = e.target.value;
+            saveState();
+          }
+        });
+
+        document.addEventListener('change', e => {
+          const archIdx = e.target.getAttribute('data-arch-idx');
+          if (archIdx !== null) {
+            state.draft.archList[parseInt(archIdx, 10)].status = e.target.value;
+            saveState();
+            renderReportForm();
+            renderHome();
+          }
+        });
+
+        document.getElementById('btnAddArch').addEventListener('click', () => {
+          state.draft.archList.push({
+            id: 'arch_' + Date.now(),
+            label: 'ការងារស្ថាបត្យកម្មថ្មី',
+            status: 'Pass'
+          });
+          saveState();
+          renderReportForm();
+          renderHome();
+          showToast('បានបន្ថែមការងារត្រួតពិនិត្យថ្មី');
+        });
+
+        document.getElementById('btnAddManpower').addEventListener('click', () => {
+          state.draft.manpowerList.push({
+            id: 'custom_' + Date.now(),
+            label: 'ជំនាញថ្មី',
+            count: 1
+          });
+          saveState();
+          renderReportForm();
+          renderHome();
+          showToast('បានបន្ថែមជំនាញថ្មី');
+        });
+
+        document.getElementById('btnAddActivity').addEventListener('click', () => {
+          state.draft.activities.push({ zone: '', desc: '', planned: 0, actual: 0, status: 'On Track' });
+          saveState();
+          renderReportForm();
+        });
+
+        async function processPhotoFile(file) {
+          let blob = file;
+          const isHeic = /\.heic$|\.heif$/i.test(file.name) || file.type === 'image/heic' || file.type === 'image/heif';
+          if (isHeic && typeof heic2any !== 'undefined') {
+            try {
+              const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+              blob = Array.isArray(converted) ? converted[0] : converted;
+            } catch (err) {
+              showToast('មិនអាចបំប្លែងឯកសារ HEIC: ' + file.name);
+              return null;
+            }
+          }
+          return new Promise(resolve => {
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => {
+              const maxDim = 1200;
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              URL.revokeObjectURL(url);
+              resolve(canvas.toDataURL('image/jpeg', 0.82));
+            };
+            img.onerror = () => {
+              URL.revokeObjectURL(url);
+              showToast('ទម្រង់រូបភាពមិនគាំទ្រ៖ ' + file.name + ' (សូមប្រើ JPG ឬ PNG)');
+              resolve(null);
+            };
+            img.src = url;
+          });
+        }
+
+        document.getElementById('inpPhotoUpload').addEventListener('change', async e => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          showToast('កំពុងដំណើរការរូបថត...');
+          for (const file of files) {
+            const dataUrl = await processPhotoFile(file);
+            if (dataUrl) {
+              state.draft.photos.push({
+                dataUrl,
+                caption: file.name.replace(/\.[^.]+$/, ''),
+                time: new Date().toTimeString().slice(0, 5)
+              });
+            }
+          }
+          saveState();
+          renderPhotos();
+          renderHome();
+          showToast('បានបញ្ចូលរូបថតរួចរាល់!');
+          e.target.value = '';
+        });
+
+        document.getElementById('btnAddSamplePhoto').addEventListener('click', () => {
+          const n = (state.draft.photos || []).length + 1;
+          state.draft.photos.push({
+            dataUrl: createSamplePhotoDataUrl('Zone ' + n + ' - Progress'),
+            caption: 'ការងារការដ្ឋាន និងស្ថាបត្យកម្ម តំបន់ ' + n,
+            time: new Date().toTimeString().slice(0, 5)
+          });
+          saveState();
+          renderPhotos();
+          showToast('បានបន្ថែមរូបថតគំរូ');
+        });
+
+        document.getElementById('btnAddSite').addEventListener('click', () => {
+          const name = document.getElementById('inpNewSiteName').value.trim();
+          const loc = document.getElementById('inpNewSiteLoc').value.trim() || 'ភ្នំពេញ';
+          if (!name) {
+            showToast('សូមបញ្ចូលឈ្មោះគម្រោង');
+            return;
+          }
+          state.sites.unshift({ id: 's' + Date.now(), name, location: loc });
+          document.getElementById('inpNewSiteName').value = '';
+          document.getElementById('inpNewSiteLoc').value = '';
+          saveState();
+          renderAll();
+          showToast('បានបន្ថែមការដ្ឋានថ្មី');
+        });
+
+        async function triggerPrintWithImages(d) {
+          buildPrintDocument(d);
+          const imgs = Array.from(document.querySelectorAll('#printContainer img'));
+          await Promise.all(imgs.map(img => {
+            if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+            if (img.decode) return img.decode().catch(() => {});
+            return new Promise(res => { img.onload = res; img.onerror = res; });
+          }));
+          requestAnimationFrame(() => setTimeout(() => window.print(), 120));
+        }
+
+        document.getElementById('btnExportPdf').addEventListener('click', () => {
+          triggerPrintWithImages(state.draft);
+        });
+
+        document.getElementById('btnExportCsv').addEventListener('click', () => {
+          const d = state.draft;
+          const rows = [
+            ['Report ID', d.id],
+            ['Site Name', d.siteName],
+            ['Date', d.date],
+            ['Weather', d.weather],
+            ['Author', d.author],
+            ['GPS', d.gps],
+            ['Total Manpower', getTotalManpower(d.manpowerList)],
+            ['RFI / Drawings', d.rfiNote],
+            ['Architecture Snags', d.snagNote],
+            ['HSE', d.hse],
+            ['Materials', d.materials],
+            ['Issues', d.issues],
+            ['Tomorrow Plan', d.nextPlan]
+          ];
+          const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = d.id + '.csv';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('បានទាញយកឯកសារ Excel (CSV)');
+        });
+
+        document.getElementById('btnCopyTelegram').addEventListener('click', () => {
+          const d = state.draft;
+          const text = [
+            `📋 *DAILY SITE REPORT (${d.id})*`,
+            `🏗️ គម្រោង៖ ${d.siteName}`,
+            `📅 កាលបរិច្ឆេទ៖ ${d.date} | 🌤️ ${d.weather}`,
+            `📍 GPS៖ ${d.gps}`,
+            `👷 កម្លាំងពលកម្មសរុប៖ ${getTotalManpower(d.manpowerList)} នាក់`,
+            `📐 ស្ថាបត្យកម្ម (RFI)៖ ${d.rfiNote || '-'}`,
+            `⚠️ ចំណុចខ្វះខាត៖ ${d.snagNote || '-'}`,
+            `🗓️ ផែនការថ្ងៃស្អែក៖ ${d.nextPlan || '-'}`
+          ].join('\n');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast('បានចម្លងសារសម្រាប់ Telegram!')).catch(() => fallbackCopy(text));
+          } else {
+            fallbackCopy(text);
+          }
+        });
+
+        function fallbackCopy(text) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('បានចម្លងសារសម្រាប់ Telegram!');
+        }
+
+        document.getElementById('btnSubmitReport').addEventListener('click', () => {
+          const d = state.draft;
+          const entry = {
+            id: d.id,
+            siteName: d.siteName,
+            date: d.date,
+            weather: d.weather,
+            author: d.author,
+            gps: d.gps,
+            totalWorkers: getTotalManpower(d.manpowerList),
+            status: 'Pending',
+            summary: (d.activities[0] ? d.activities[0].desc : '') + (d.rfiNote ? ' • ' + d.rfiNote : '')
+          };
+          state.history.unshift(entry);
+          saveState();
+          switchView('history');
+          showToast('បានផ្ញើរបាយការណ៍ទៅប្រធានពិនិត្យជោគជ័យ!');
+        });
+      }
+
+      loadState();
+      bindEvents();
+      setOpenStep(1);
+      renderAll();
+    })();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
