@@ -1298,21 +1298,15 @@
         });
 
         document.getElementById('btnArchGetGps').addEventListener('click', () => {
-          if (!navigator.geolocation) {
-            showToast('កម្មវិធីរុករកមិនគាំទ្រ GPS ទេ — សូមវាយបញ្ចូលដោយដៃ');
-            return;
-          }
-          showToast('កំពុងស្វែងរកទីតាំង GPS...');
-          navigator.geolocation.getCurrentPosition(
+          fetchSmartGps(
             pos => {
-              const coords = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)} (± ${Math.round(pos.coords.accuracy)}m)`;
+              const coords = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)} (± ${Math.round(pos.coords.accuracy)}m)`;
               state.archReport.gps = coords;
               document.getElementById('archGps').value = coords;
               saveState();
               showToast('បានកត់ត្រាទីតាំង GPS ជោគជ័យ!');
             },
-            () => showToast('មិនអាចទាញយក GPS ស្វ័យប្រវត្តិបានទេ — សូមវាយបញ្ចូលដោយដៃ'),
-            { timeout: 6000 }
+            txt => showToast(txt)
           );
         });
 
@@ -1404,6 +1398,11 @@
               document.getElementById('step1Summary').textContent = `${state.draft.siteName} • ${state.draft.date}`;
             }
             if (key === 'gps') {
+              const parsed = extractCoordsFromText(el.value);
+              if (parsed !== el.value && /http|maps/i.test(el.value)) {
+                el.value = parsed;
+                state.draft.gps = parsed;
+              }
               document.getElementById('step2Summary').textContent = state.draft.gps ? `ទីតាំង៖ ${state.draft.gps}` : 'មិនទាន់បានកត់ត្រាទីតាំង GPS';
             }
           });
@@ -1428,16 +1427,40 @@
           showToast('បានសម្អាតទម្រង់រួចរាល់');
         });
 
-        document.getElementById('btnGetGps').addEventListener('click', () => {
-          const msg = document.getElementById('gpsStatusMsg');
+        function fetchSmartGps(onSuccess, onStatus) {
           if (!navigator.geolocation) {
-            msg.textContent = 'កម្មវិធីរុករកមិនគាំទ្រ GPS ទេ — សូមវាយបញ្ចូលដោយដៃ។';
+            onStatus('កម្មវិធីរុករកមិនគាំទ្រ GPS ទេ — សូមវាយបញ្ចូល ឬបិទភ្ជាប់លីង Google Maps។');
             return;
           }
-          msg.textContent = 'កំពុងស្វែងរកទីតាំង GPS...';
+          onStatus('កំពុងស្វែងរកទីតាំង GPS...');
           navigator.geolocation.getCurrentPosition(
+            pos => onSuccess(pos),
+            err => {
+              if (err && err.code === 1) {
+                onStatus('សូមបើកសិទ្ធិ Location លើទូរស័ព្ទ (iPhone: Settings → Privacy & Security → Location Services → Safari Websites) ឬវាយទីតាំងដោយដៃ។');
+                return;
+              }
+              // Fallback: low-accuracy Wi-Fi / cell triangulation
+              navigator.geolocation.getCurrentPosition(
+                pos => onSuccess(pos),
+                () => onStatus('មិនអាចចាប់សញ្ញា GPS បានទេ — អ្នកអាចវាយបញ្ចូល ឬបិទភ្ជាប់លីង Google Maps ដោយដៃ។'),
+                { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+              );
+            },
+            { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+          );
+        }
+
+        function extractCoordsFromText(val) {
+          const m = String(val || '').match(/(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/);
+          return m ? `${parseFloat(m[1]).toFixed(5)}, ${parseFloat(m[2]).toFixed(5)}` : val;
+        }
+
+        document.getElementById('btnGetGps').addEventListener('click', () => {
+          const msg = document.getElementById('gpsStatusMsg');
+          fetchSmartGps(
             pos => {
-              const coords = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)} (± ${Math.round(pos.coords.accuracy)}m)`;
+              const coords = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)} (± ${Math.round(pos.coords.accuracy)}m)`;
               state.draft.gps = coords;
               document.getElementById('inpGps').value = coords;
               document.getElementById('step2Summary').textContent = 'ទីតាំង៖ ' + coords;
@@ -1445,10 +1468,7 @@
               saveState();
               showToast('បានកត់ត្រាទីតាំង GPS');
             },
-            () => {
-              msg.textContent = 'មិនអាចទាញយក GPS ដោយស្វ័យប្រវត្តិបានទេ — អ្នកអាចកែសម្រួលទីតាំងដោយដៃ។';
-            },
-            { timeout: 6000 }
+            txt => { msg.textContent = txt; }
           );
         });
 
