@@ -84,12 +84,16 @@
               <i data-lucide="file-edit" class="w-4 h-4"></i>
               <span>បន្តព្រាងចុងក្រោយ</span>
             </button>
+            <button id="btnOpenArchHero" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-900/50 border border-white/30 text-white font-semibold text-sm hover:bg-indigo-900/70 transition">
+              <i data-lucide="ruler" class="w-4 h-4"></i>
+              <span>វាស់វែង &amp; ប្លង់</span>
+            </button>
           </div>
         </div>
       </div>
 
       <!-- Quick Menu Grid -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <button id="cardGoReport" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-400 hover:shadow transition text-left">
           <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-2.5">
             <i data-lucide="clipboard-list" class="w-5 h-5"></i>
@@ -114,7 +118,15 @@
           <div class="text-xs text-slate-500 mt-0.5"><span id="homeReportCount">2</span> របាយការណ៍</div>
         </button>
 
-        <button id="cardGoSchedule" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-purple-400 hover:shadow transition text-left">
+        <button id="cardGoArch" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-indigo-400 hover:shadow transition text-left">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-2.5">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+          </div>
+          <div class="font-bold text-sm text-slate-800">ស្ថាបត្យកម្ម &amp; វាស់វែង</div>
+          <div class="text-xs text-slate-500 mt-0.5">ប្លង់ និងការចុះវាស់ការដ្ឋាន</div>
+        </button>
+
+        <button id="cardGoSchedule" class="col-span-2 sm:col-span-1 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-purple-400 hover:shadow transition text-left">
           <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-2.5">
             <i data-lucide="trending-up" class="w-5 h-5"></i>
           </div>
@@ -462,26 +474,133 @@
       </div>
     </section>
 
+
+    <!-- VIEW 5: ARCHITECTURE & SITE MEASUREMENT REPORT -->
+    <section id="viewArch" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <span id="archReportIdBadge" class="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold text-xs tabular-nums">ARC-261216-01</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 mt-1">របាយការណ៍ស្ថាបត្យកម្ម វាស់វែង &amp; ការងារប្លង់</h2>
+            <p class="text-xs text-slate-500">កត់ត្រាការចុះវាស់វែងជាក់ស្តែង ការត្រួតពិនិត្យប្លង់ និងរូបភាពស្ថាបត្យកម្ម</p>
+          </div>
+          <button id="btnBackFromArch" class="text-xs font-semibold text-blue-600 hover:underline">&larr; ត្រឡប់ក្រោយ</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">គម្រោង / ការដ្ឋាន</label>
+            <select id="archSite" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div class="min-w-0">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">កាលបរិច្ឆេទ</label>
+            <input id="archDate" type="date" class="w-full min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ស្ថាបត្យករទទួលបន្ទុក</label>
+            <input id="archAuthor" type="text" placeholder="ឧ. ស្ថាបត្យករ តារា" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ប្រភេទការងារ</label>
+            <select id="archType" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ចុះវាស់វែងការដ្ឋាន (Site Survey)">ចុះវាស់វែងការដ្ឋាន (Site Survey)</option>
+              <option value="ត្រួតពិនិត្យការងារប្លង់ (Drawing Review)">ត្រួតពិនិត្យការងារប្លង់ (Drawing Review)</option>
+              <option value="កែសម្រួលប្លង់ & 3D (Design Revision)">កែសម្រួលប្លង់ &amp; 3D (Design Revision)</option>
+              <option value="ផ្ទៀងផ្ទាត់ប្លង់ជាក់ស្តែង (As-Built Check)">ផ្ទៀងផ្ទាត់ប្លង់ជាក់ស្តែង (As-Built Check)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ទីតាំង GPS ការដ្ឋាន</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <button id="btnArchGetGps" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shrink-0">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                <span>យកទីតាំង GPS</span>
+              </button>
+              <input id="archGps" type="text" placeholder="ឧ. 11.5706, 104.8955 (± 15m)" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Site Measurement Log -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">១. កំណត់ត្រាវាស់វែងការដ្ឋាន (Site Measurements)</h3>
+            <p class="text-xs text-slate-500">បញ្ចូលទំហំ បណ្តោយ &times; ទទឹង &times; កម្ពស់ (គណនាផ្ទៃក្រឡា m&sup2; ស្វ័យប្រវត្តិ)</p>
+          </div>
+          <button id="btnAddMeasurement" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 shrink-0">+ បន្ថែមចំណុច</button>
+        </div>
+        <div id="archMeasureList" class="space-y-2"></div>
+      </div>
+
+      <!-- Drawing / Design Work Report -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">២. របាយការណ៍ការងារប្លង់ (Architectural Drawings)</h3>
+            <p class="text-xs text-slate-500">តាមដានប្លង់ 2D/3D, Shop Drawing ឬការកែសម្រួលប្លង់</p>
+          </div>
+          <button id="btnAddDrawing" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 shrink-0">+ បន្ថែមប្លង់</button>
+        </div>
+        <div id="archDrawingList" class="space-y-2"></div>
+      </div>
+
+      <!-- Architecture Notes & Photos -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">៣. កំណត់សម្គាល់ &amp; រូបថតវាស់វែង / ប្លង់</h3>
+        <textarea id="archSummaryNote" rows="2" placeholder="កំណត់សម្គាល់បន្ថែមអំពីការវាស់វែង ឬការកែប្លង់..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <div class="flex flex-wrap gap-2">
+          <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>ដាក់រូបថតវាស់វែង / ប្លង់</span>
+            <input id="inpArchPhotoUpload" type="file" accept="image/*" multiple class="hidden" />
+          </label>
+        </div>
+        <div id="archPhotoGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Export & Submit -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button id="btnArchPdf" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>បង្កើត PDF ស្ថាបត្យកម្ម</span>
+        </button>
+        <button id="btnArchTelegram" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>ចម្លងផ្ញើ Telegram</span>
+        </button>
+        <button id="btnArchSaveHistory" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+          <i data-lucide="check-check" class="w-4 h-4"></i>
+          <span>រក្សាទុកក្នុងប្រវត្តិ</span>
+        </button>
+      </div>
+    </section>
+
   </main>
 
   <!-- Bottom Mobile Tab Bar -->
   <nav class="no-print fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5">
-    <div class="max-w-5xl mx-auto grid grid-cols-4 gap-1">
+    <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1">
       <button data-nav="home" class="bottom-nav-btn flex flex-col items-center py-1 rounded-lg text-blue-600 font-semibold">
         <i data-lucide="home" class="w-4 h-4"></i>
-        <span class="text-[11px] mt-0.5">ទំព័រដើម</span>
+        <span class="text-[10px] mt-0.5">ទំព័រដើម</span>
       </button>
       <button data-nav="report" class="bottom-nav-btn flex flex-col items-center py-1 rounded-lg text-slate-500">
         <i data-lucide="file-plus" class="w-4 h-4"></i>
-        <span class="text-[11px] mt-0.5">របាយការណ៍</span>
+        <span class="text-[10px] mt-0.5">ការដ្ឋាន</span>
+      </button>
+      <button data-nav="arch" class="bottom-nav-btn flex flex-col items-center py-1 rounded-lg text-slate-500">
+        <i data-lucide="compass" class="w-4 h-4"></i>
+        <span class="text-[10px] mt-0.5">ស្ថាបត្យកម្ម</span>
       </button>
       <button data-nav="sites" class="bottom-nav-btn flex flex-col items-center py-1 rounded-lg text-slate-500">
         <i data-lucide="building-2" class="w-4 h-4"></i>
-        <span class="text-[11px] mt-0.5">ការដ្ឋាន</span>
+        <span class="text-[10px] mt-0.5">គម្រោង</span>
       </button>
       <button data-nav="history" class="bottom-nav-btn flex flex-col items-center py-1 rounded-lg text-slate-500">
         <i data-lucide="history" class="w-4 h-4"></i>
-        <span class="text-[11px] mt-0.5">ប្រវត្តិ</span>
+        <span class="text-[10px] mt-0.5">ប្រវត្តិ</span>
       </button>
     </div>
   </nav>
@@ -579,12 +698,35 @@
         }
       ];
 
+      function defaultArchReport() {
+        const today = new Date().toISOString().slice(0, 10);
+        return {
+          id: 'ARC-' + today.replace(/-/g, '').slice(2) + '-01',
+          siteName: 'គម្រោងអគារពាណិជ្ជកម្ម ទួលគោក (TK Tower)',
+          date: today,
+          author: 'ស្ថាបត្យករ តារា',
+          type: 'ចុះវាស់វែងការដ្ឋាន (Site Survey)',
+          gps: '11.5706, 104.8955 (± 15m)',
+          measurements: [
+            { location: 'បន្ទប់ទទួលភ្ញៀវ (Living)', l: 6.5, w: 4.2, h: 3.2, note: 'វាស់ផ្ទៀងផ្ទាត់ទំហំពិដាន និងកម្រាល' },
+            { location: 'បន្ទប់គេង ១ (Master)', l: 4.8, w: 4.0, h: 3.0, note: 'ត្រួតពិនិត្យទីតាំងទ្វារ និងបង្អួច' }
+          ],
+          drawings: [
+            { code: 'A-101 ប្លង់ជាន់ទី ១ (Floor Plan)', stage: 'Approved', note: 'បានបញ្ជូនឱ្យជាងអនុវត្ត' },
+            { code: 'A-301 ប្លង់ពិដាន (Ceiling Plan)', stage: 'Revision', note: 'កែសម្រួលកម្ពស់ទម្លាក់ពិដាន ២០ ស.ម' }
+          ],
+          note: 'បានចុះវាស់វែងផ្ទៀងផ្ទាត់ទំហំជាក់ស្តែង និងកត់ត្រាចំណុចត្រូវកែសម្រួលក្នុងប្លង់។',
+          photos: []
+        };
+      }
+
       let state = {
         view: 'home',
         openStep: 1,
         sites: defaultSites,
         history: defaultHistory,
         draft: defaultDraft(),
+        archReport: defaultArchReport(),
         hasSavedDraft: false
       };
 
@@ -595,6 +737,7 @@
             const parsed = JSON.parse(raw);
             if (parsed.sites) state.sites = parsed.sites;
             if (parsed.history) state.history = parsed.history;
+            if (parsed.archReport) state.archReport = Object.assign(defaultArchReport(), parsed.archReport);
             if (parsed.draft) {
               state.draft = Object.assign(defaultDraft(), parsed.draft);
               if (!Array.isArray(state.draft.manpowerList) && parsed.draft.manpower) {
@@ -622,7 +765,8 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             sites: state.sites,
             history: state.history,
-            draft: state.draft
+            draft: state.draft,
+            archReport: state.archReport
           }));
           state.hasSavedDraft = true;
           const badge = document.getElementById('autosaveText');
@@ -650,7 +794,7 @@
 
       function switchView(viewName) {
         state.view = viewName;
-        ['home', 'report', 'sites', 'history'].forEach(v => {
+        ['home', 'report', 'arch', 'sites', 'history'].forEach(v => {
           const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
           if (el) el.classList.toggle('hidden', v !== viewName);
         });
@@ -883,21 +1027,34 @@
 
       function renderSites() {
         const box = document.getElementById('siteListContainer');
-        box.innerHTML = state.sites.map(s => `
-          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-            <div>
+        if (!state.sites.length) {
+          box.innerHTML = '<div class="p-4 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">មិនទាន់មានការដ្ឋានទេ។ សូមបន្ថែមការដ្ឋានថ្មីខាងលើ។</div>';
+          return;
+        }
+        box.innerHTML = state.sites.map((s, idx) => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <div class="min-w-0">
               <div class="font-bold text-sm text-slate-900">${s.name}</div>
               <div class="text-xs text-slate-500">${s.location}</div>
             </div>
-            <button data-select-site="${s.name}" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition">
-              ប្រើការដ្ឋាននេះ
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-select-site="${s.name}" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition">
+                ប្រើការដ្ឋាននេះ
+              </button>
+              <button data-del-site="${idx}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-100 transition">
+                លុប
+              </button>
+            </div>
           </div>
         `).join('');
       }
 
       function renderHistory() {
         const box = document.getElementById('historyListContainer');
+        if (!state.history.length) {
+          box.innerHTML = '<div class="p-4 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">មិនទាន់មានប្រវត្តិរបាយការណ៍ទេ។</div>';
+          return;
+        }
         box.innerHTML = state.history.map((r, idx) => {
           const isApproved = r.status === 'Approved';
           const badge = isApproved
@@ -918,16 +1075,124 @@
               <div class="flex flex-wrap gap-2 pt-1">
                 ${!isApproved ? `<button data-approve-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">អនុម័តរបាយការណ៍</button>` : ''}
                 <button data-print-history="${idx}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition">បោះពុម្ព / PDF</button>
+                <button data-del-history="${idx}" class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-100 transition">លុប</button>
               </div>
             </div>
           `;
         }).join('');
       }
 
+      function renderArchReport() {
+        const ar = state.archReport;
+        document.getElementById('archReportIdBadge').textContent = ar.id;
+        const siteSel = document.getElementById('archSite');
+        siteSel.innerHTML = state.sites.map(st =>
+          `<option value="${st.name}" ${st.name === ar.siteName ? 'selected' : ''}>${st.name}</option>`
+        ).join('');
+        document.getElementById('archDate').value = ar.date;
+        document.getElementById('archAuthor').value = ar.author;
+        document.getElementById('archType').value = ar.type;
+        document.getElementById('archGps').value = ar.gps || '';
+        document.getElementById('archSummaryNote').value = ar.note || '';
+
+        const mList = document.getElementById('archMeasureList');
+        mList.innerHTML = (ar.measurements || []).map((m, idx) => {
+          const area = ((parseFloat(m.l) || 0) * (parseFloat(m.w) || 0)).toFixed(2);
+          return `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+              <div class="flex items-center gap-2">
+                <input data-ar-m="location" data-ar-idx="${idx}" type="text" value="${String(m.location).replace(/"/g, '&quot;')}" placeholder="ទីតាំង / បន្ទប់" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold" />
+                <span class="px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold tabular-nums shrink-0">${area} m&sup2;</span>
+                <button data-ar-mdel="${idx}" class="px-2 py-1 rounded-md text-rose-600 hover:bg-rose-50 text-xs font-bold">លុប</button>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 items-center">
+                <input data-ar-m="l" data-ar-idx="${idx}" type="number" step="0.01" value="${m.l}" placeholder="បណ្តោយ(m)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs" title="បណ្តោយ (m)" />
+                <input data-ar-m="w" data-ar-idx="${idx}" type="number" step="0.01" value="${m.w}" placeholder="ទទឹង(m)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs" title="ទទឹង (m)" />
+                <input data-ar-m="h" data-ar-idx="${idx}" type="number" step="0.01" value="${m.h}" placeholder="កម្ពស់(m)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs" title="កម្ពស់ (m)" />
+                <input data-ar-m="note" data-ar-idx="${idx}" type="text" value="${String(m.note || '').replace(/"/g, '&quot;')}" placeholder="កំណត់សម្គាល់..." class="col-span-3 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs" />
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const dList = document.getElementById('archDrawingList');
+        dList.innerHTML = (ar.drawings || []).map((dw, idx) => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <input data-ar-d="code" data-ar-didx="${idx}" type="text" value="${String(dw.code).replace(/"/g, '&quot;')}" placeholder="លេខកូដ / ឈ្មោះប្លង់" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold" />
+            <select data-ar-d="stage" data-ar-didx="${idx}" class="sm:col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+              <option value="Concept" ${dw.stage === 'Concept' ? 'selected' : ''}>Concept</option>
+              <option value="Shop Drawing" ${dw.stage === 'Shop Drawing' ? 'selected' : ''}>Shop Drawing</option>
+              <option value="Revision" ${dw.stage === 'Revision' ? 'selected' : ''}>Revision (កែសម្រួល)</option>
+              <option value="Approved" ${dw.stage === 'Approved' ? 'selected' : ''}>Approved (អនុម័ត)</option>
+              <option value="As-Built" ${dw.stage === 'As-Built' ? 'selected' : ''}>As-Built</option>
+            </select>
+            <input data-ar-d="note" data-ar-didx="${idx}" type="text" value="${String(dw.note || '').replace(/"/g, '&quot;')}" placeholder="បរិយាយ..." class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            <button data-ar-ddel="${idx}" class="sm:col-span-1 text-xs font-bold text-rose-600 hover:underline text-right">លុប</button>
+          </div>
+        `).join('');
+
+        const pGrid = document.getElementById('archPhotoGrid');
+        if (!(ar.photos || []).length) {
+          pGrid.innerHTML = '<div class="col-span-full p-4 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">មិនទាន់មានរូបថតវាស់វែង ឬប្លង់ទេ។</div>';
+        } else {
+          pGrid.innerHTML = ar.photos.map((p, idx) => `
+            <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+              <img src="${p.dataUrl}" alt="Arch Photo ${idx + 1}" class="w-full h-36 object-cover" />
+              <div class="p-2 flex items-center justify-between gap-2">
+                <input data-ar-pcap="${idx}" type="text" value="${String(p.caption).replace(/"/g, '&quot;')}" class="flex-1 px-2 py-1 rounded border border-slate-300 bg-white text-xs" />
+                <button data-ar-pdel="${idx}" class="text-xs font-bold text-rose-600">លុប</button>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      function buildArchPrintDocument(ar) {
+        const mRows = (ar.measurements || []).map(m => {
+          const area = ((parseFloat(m.l) || 0) * (parseFloat(m.w) || 0)).toFixed(2);
+          return `<tr><td style="border:1px solid #cbd5e1;padding:6px;">${m.location}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${m.l}m &times; ${m.w}m &times; ${m.h}m</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:bold;">${area} m&sup2;</td><td style="border:1px solid #cbd5e1;padding:6px;">${m.note || ''}</td></tr>`;
+        }).join('');
+        const dRows = (ar.drawings || []).map(dw => `<tr><td style="border:1px solid #cbd5e1;padding:6px;">${dw.code}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:bold;">${dw.stage}</td><td style="border:1px solid #cbd5e1;padding:6px;">${dw.note || ''}</td></tr>`).join('');
+        const photoHtml = (ar.photos || []).map((p, i) => `
+          <div style="border:1px solid #cbd5e1;padding:8px;border-radius:8px;break-inside:avoid;">
+            <img src="${p.dataUrl}" style="width:100%;height:150px;object-fit:cover;border-radius:4px;" />
+            <div style="font-size:11px;margin-top:4px;"><b>រូបទី ${i + 1}:</b> ${p.caption}</div>
+          </div>
+        `).join('');
+
+        document.getElementById('printContainer').innerHTML = `
+          <div style="border-bottom:2px solid #3730a3;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;">
+            <div>
+              <h1 style="font-size:19px;font-weight:bold;color:#3730a3;margin:0;">ARCHITECTURE &amp; SITE SURVEY REPORT</h1>
+              <div style="font-size:12px;color:#475569;">របាយការណ៍ស្ថាបត្យកម្ម វាស់វែងការដ្ឋាន និងការងារប្លង់</div>
+            </div>
+            <div style="font-size:12px;font-weight:bold;">${ar.id}</div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;">
+            <tr><td style="border:1px solid #cbd5e1;padding:6px;width:22%;"><b>គម្រោង៖</b></td><td style="border:1px solid #cbd5e1;padding:6px;">${ar.siteName}</td><td style="border:1px solid #cbd5e1;padding:6px;width:20%;"><b>កាលបរិច្ឆេទ៖</b></td><td style="border:1px solid #cbd5e1;padding:6px;">${ar.date}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:6px;"><b>ស្ថាបត្យករ៖</b></td><td style="border:1px solid #cbd5e1;padding:6px;">${ar.author}</td><td style="border:1px solid #cbd5e1;padding:6px;"><b>ប្រភេទ៖</b></td><td style="border:1px solid #cbd5e1;padding:6px;">${ar.type}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:6px;"><b>ទីតាំង GPS៖</b></td><td colspan="3" style="border:1px solid #cbd5e1;padding:6px;">${ar.gps || '-'}</td></tr>
+          </table>
+          <h3 style="font-size:13px;font-weight:bold;margin:10px 0 6px;">១. កំណត់ត្រាវាស់វែងការដ្ឋាន</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">
+            <tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">ទីតាំង / បន្ទប់</th><th style="border:1px solid #cbd5e1;padding:6px;">បណ្តោយ &times; ទទឹង &times; កម្ពស់</th><th style="border:1px solid #cbd5e1;padding:6px;">ផ្ទៃក្រឡា</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">កំណត់សម្គាល់</th></tr>
+            ${mRows}
+          </table>
+          <h3 style="font-size:13px;font-weight:bold;margin:10px 0 6px;">២. របាយការណ៍ការងារប្លង់</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">
+            <tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">លេខកូដ / ឈ្មោះប្លង់</th><th style="border:1px solid #cbd5e1;padding:6px;">ស្ថានភាព</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">បរិយាយ</th></tr>
+            ${dRows}
+          </table>
+          <div style="font-size:11px;margin-bottom:12px;"><b>កំណត់សម្គាល់បន្ថែម៖</b> ${ar.note || '-'}</div>
+          ${photoHtml ? `<h3 style="font-size:13px;font-weight:bold;margin:10px 0 6px;">៣. រូបថតវាស់វែង &amp; ប្លង់</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${photoHtml}</div>` : ''}
+        `;
+      }
+
       function renderAll() {
         renderHome();
         renderChart();
         renderReportForm();
+        renderArchReport();
         renderSites();
         renderHistory();
         if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -1017,8 +1282,99 @@
         document.getElementById('cardGoReport').addEventListener('click', () => switchView('report'));
         document.getElementById('cardGoSites').addEventListener('click', () => switchView('sites'));
         document.getElementById('cardGoHistory').addEventListener('click', () => switchView('history'));
-        document.getElementById('cardGoSchedule').addEventListener('click', () => {
-          document.getElementById('baselineChart').scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('cardGoArch').addEventListener('click', () => switchView('arch'));
+        document.getElementById('cardGoSchedule').addEventListener('click', () => document.getElementById('baselineChart').scrollIntoView({ behavior: 'smooth' }));
+        document.getElementById('btnOpenArchHero').addEventListener('click', () => switchView('arch'));
+        document.getElementById('btnBackFromArch').addEventListener('click', () => switchView('home'));
+
+        ['archSite', 'archDate', 'archAuthor', 'archType', 'archGps', 'archSummaryNote'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('input', () => {
+            const keyMap = { archSite: 'siteName', archDate: 'date', archAuthor: 'author', archType: 'type', archGps: 'gps', archSummaryNote: 'note' };
+            state.archReport[keyMap[id]] = el.value;
+            saveState();
+          });
+        });
+
+        document.getElementById('btnArchGetGps').addEventListener('click', () => {
+          if (!navigator.geolocation) {
+            showToast('កម្មវិធីរុករកមិនគាំទ្រ GPS ទេ — សូមវាយបញ្ចូលដោយដៃ');
+            return;
+          }
+          showToast('កំពុងស្វែងរកទីតាំង GPS...');
+          navigator.geolocation.getCurrentPosition(
+            pos => {
+              const coords = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)} (± ${Math.round(pos.coords.accuracy)}m)`;
+              state.archReport.gps = coords;
+              document.getElementById('archGps').value = coords;
+              saveState();
+              showToast('បានកត់ត្រាទីតាំង GPS ជោគជ័យ!');
+            },
+            () => showToast('មិនអាចទាញយក GPS ស្វ័យប្រវត្តិបានទេ — សូមវាយបញ្ចូលដោយដៃ'),
+            { timeout: 6000 }
+          );
+        });
+
+        document.getElementById('btnAddMeasurement').addEventListener('click', () => {
+          state.archReport.measurements.push({ location: 'ទីតាំងថ្មី', l: 0, w: 0, h: 0, note: '' });
+          saveState();
+          renderArchReport();
+        });
+        document.getElementById('btnAddDrawing').addEventListener('click', () => {
+          state.archReport.drawings.push({ code: 'A-New ប្លង់ថ្មី', stage: 'Shop Drawing', note: '' });
+          saveState();
+          renderArchReport();
+        });
+        document.getElementById('inpArchPhotoUpload').addEventListener('change', async e => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          showToast('កំពុងដំណើរការរូបថត...');
+          for (const file of files) {
+            const dataUrl = await processPhotoFile(file);
+            if (dataUrl) {
+              state.archReport.photos.push({ dataUrl, caption: file.name.replace(/\.[^.]+$/, '') });
+            }
+          }
+          saveState();
+          renderArchReport();
+          showToast('បានបញ្ចូលរូបថតស្ថាបត្យកម្មរួចរាល់!');
+          e.target.value = '';
+        });
+
+        document.getElementById('btnArchPdf').addEventListener('click', async () => {
+          buildArchPrintDocument(state.archReport);
+          const imgs = Array.from(document.querySelectorAll('#printContainer img'));
+          await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : (img.decode ? img.decode().catch(() => {}) : new Promise(r => { img.onload = r; img.onerror = r; }))));
+          requestAnimationFrame(() => setTimeout(() => window.print(), 120));
+        });
+
+        document.getElementById('btnArchTelegram').addEventListener('click', () => {
+          const ar = state.archReport;
+          const mLines = (ar.measurements || []).map(m => `- ${m.location}: ${m.l}x${m.w}x${m.h}m (${((m.l||0)*(m.w||0)).toFixed(2)}m²)`).join('\n');
+          const dLines = (ar.drawings || []).map(dw => `- ${dw.code} [${dw.stage}]`).join('\n');
+          const text = `📐 *ARCHITECTURE & SURVEY (${ar.id})*\n🏗️ ${ar.siteName}\n📅 ${ar.date} | 👷 ${ar.author}\n📍 GPS: ${ar.gps || '-'}\n📏 *វាស់វែង៖*\n${mLines}\n🗂️ *ប្លង់៖*\n${dLines}\n📝 ${ar.note || ''}`;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast('បានចម្លងរបាយការណ៍ស្ថាបត្យកម្ម!')).catch(() => {});
+          }
+        });
+
+        document.getElementById('btnArchSaveHistory').addEventListener('click', () => {
+          const ar = state.archReport;
+          state.history.unshift({
+            id: ar.id,
+            siteName: ar.siteName,
+            date: ar.date,
+            weather: ar.type,
+            author: ar.author,
+            gps: ar.gps || 'Architecture & Survey',
+            totalWorkers: (ar.measurements || []).length + ' ចំណុច',
+            status: 'Pending',
+            summary: `${ar.type} • ${(ar.measurements || []).length} ចំណុចវាស់វែង • ${(ar.drawings || []).length} ប្លង់`
+          });
+          saveState();
+          switchView('history');
+          showToast('បានរក្សាទុករបាយការណ៍ស្ថាបត្យកម្មក្នុងប្រវត្តិ!');
         });
         document.getElementById('btnViewAllHistory').addEventListener('click', () => switchView('history'));
         document.getElementById('btnBackFromSites').addEventListener('click', () => switchView('home'));
@@ -1174,10 +1530,64 @@
           const printHist = e.target.closest('[data-print-history]');
           if (printHist) {
             triggerPrintWithImages(state.draft);
+            return;
+          }
+          const delSite = e.target.closest('[data-del-site]');
+          if (delSite) {
+            const idx = parseInt(delSite.getAttribute('data-del-site'), 10);
+            state.sites.splice(idx, 1);
+            saveState();
+            renderAll();
+            showToast('បានលុបការដ្ឋានរួចរាល់');
+            return;
+          }
+          const arMDel = e.target.closest('[data-ar-mdel]');
+          if (arMDel) {
+            state.archReport.measurements.splice(parseInt(arMDel.getAttribute('data-ar-mdel'), 10), 1);
+            saveState(); renderArchReport(); return;
+          }
+          const arDDel = e.target.closest('[data-ar-ddel]');
+          if (arDDel) {
+            state.archReport.drawings.splice(parseInt(arDDel.getAttribute('data-ar-ddel'), 10), 1);
+            saveState(); renderArchReport(); return;
+          }
+          const arPDel = e.target.closest('[data-ar-pdel]');
+          if (arPDel) {
+            state.archReport.photos.splice(parseInt(arPDel.getAttribute('data-ar-pdel'), 10), 1);
+            saveState(); renderArchReport(); return;
+          }
+          const delHist = e.target.closest('[data-del-history]');
+          if (delHist) {
+            const idx = parseInt(delHist.getAttribute('data-del-history'), 10);
+            state.history.splice(idx, 1);
+            saveState();
+            renderAll();
+            showToast('បានលុបរបាយការណ៍រួចរាល់');
           }
         });
 
         document.addEventListener('input', e => {
+          const arM = e.target.getAttribute('data-ar-m');
+          if (arM) {
+            const idx = parseInt(e.target.getAttribute('data-ar-idx'), 10);
+            state.archReport.measurements[idx][arM] = (arM === 'l' || arM === 'w' || arM === 'h') ? (parseFloat(e.target.value) || 0) : e.target.value;
+            saveState();
+            if (arM === 'l' || arM === 'w') renderArchReport();
+            return;
+          }
+          const arD = e.target.getAttribute('data-ar-d');
+          if (arD) {
+            const idx = parseInt(e.target.getAttribute('data-ar-didx'), 10);
+            state.archReport.drawings[idx][arD] = e.target.value;
+            saveState();
+            return;
+          }
+          const arPcap = e.target.getAttribute('data-ar-pcap');
+          if (arPcap !== null) {
+            state.archReport.photos[parseInt(arPcap, 10)].caption = e.target.value;
+            saveState();
+            return;
+          }
           const archLabelIdx = e.target.getAttribute('data-arch-label');
           if (archLabelIdx !== null) {
             state.draft.archList[parseInt(archLabelIdx, 10)].label = e.target.value;
